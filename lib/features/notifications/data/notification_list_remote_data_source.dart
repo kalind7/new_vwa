@@ -42,12 +42,17 @@ class NotificationListRemoteDataSource {
       }
 
       final items = data['notifications'];
-      if (items is! List) {
+      final List<dynamic> rawItems;
+      if (items is List) {
+        rawItems = items;
+      } else if (items is Map<String, dynamic> && items['data'] is List) {
+        rawItems = items['data'] as List;
+      } else {
         return right([]);
       }
 
       return right(
-        items
+        rawItems
             .whereType<Map<String, dynamic>>()
             .map(
               (item) => AppNotification(

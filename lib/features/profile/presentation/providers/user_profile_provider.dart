@@ -55,13 +55,13 @@ class UserProfileProvider extends ChangeNotifier {
 
   Future<Either<Failure, UserProfile>> updateProfile({
     required String name,
-    required String email,
     required String phone,
+    String? profilePicturePath,
   }) async {
     final result = await _repository.updateProfile(
       name: name,
-      email: email,
       phone: phone,
+      profilePicturePath: profilePicturePath,
     );
 
     result.fold((failure) => _failure = failure, (profile) {

@@ -8,6 +8,7 @@ import 'app/vwa_app.dart';
 import 'config/app_config.dart';
 import 'core/connectivity/connectivity_provider.dart';
 import 'core/di/app_dependencies.dart';
+import 'core/services/notification_refresh_notifier.dart';
 import 'core/services/notification_service.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
 import 'features/booking/data/datasources/payment_remote_data_source.dart';
@@ -34,10 +35,12 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final dependencies = await AppDependencies.initialize();
+  final notificationRefreshNotifier = NotificationRefreshNotifier();
 
   if (AppConfig.enableFirebaseNotifications) {
     final notificationService = NotificationService(
       notificationRemote: dependencies.notificationRemoteDataSource,
+      refreshNotifier: notificationRefreshNotifier,
     );
     await notificationService.initialize();
     await notificationService.syncTokenWithBackend();
@@ -74,7 +77,10 @@ Future<void> main() async {
           create: (context) =>
               UserProfileProvider(context.read<UserRepository>()),
         ),
-        ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
+        ChangeNotifierProvider(
+          create: (context) => ConnectivityProvider(),
+        ),
+        ChangeNotifierProvider.value(value: notificationRefreshNotifier),
       ],
       child: const VwaApp(),
     ),

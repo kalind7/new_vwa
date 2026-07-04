@@ -8,6 +8,7 @@ import '../../../core/di/app_dependencies.dart';
 import '../../../shared/widgets/app_loading_overlay.dart';
 import '../../../shared/widgets/app_screen_header.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../core/services/notification_refresh_notifier.dart';
 import '../data/notification_list_remote_data_source.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -20,11 +21,25 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   var _isLoading = true;
   List<AppNotification> _items = const [];
+  NotificationRefreshNotifier? _refreshNotifier;
 
   @override
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _refreshNotifier = context.read<NotificationRefreshNotifier>();
+      _refreshNotifier!.addListener(_load);
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshNotifier?.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

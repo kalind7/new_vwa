@@ -13,6 +13,7 @@ class ApiPaths {
   static const String authForgotPassword = 'auth/forgot-password';
   static const String authResetPassword = 'auth/reset-password';
   static const String authMe = 'auth/me';
+  static const String authProfile = 'auth/profile';
 
   // Vehicles
   static const String vehicles = 'vehicles';

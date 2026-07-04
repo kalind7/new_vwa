@@ -171,7 +171,7 @@ After each feature or group of screens:
 
 ## Current Decision
 
-Static UI milestones (1–5) and Dev Handoff UI (A–E) are complete on branch `Api-integration`. **API integration is ACTIVE** — batches 1–2 (auth + home stations + profile read + add vehicle) must not regress. **In progress:** batches 3–11 (station detail, vehicles, bookings, payments, reviews, profile edit, FCM). OTP/send-otp/forgot-password deferred until backend SMTP is ready.
+Static UI milestones (1–5) and Dev Handoff UI (A–E) are complete. **API integration is ACTIVE** on branch `editprofile-notification`. Batches 1–2 (auth + home stations) must not regress. Batches 3–11 are implemented locally. OTP/register/forgot-password flows are live with Mailhog locally. Profile edit uses **PATCH `auth/profile`** (GET `auth/me` unchanged). Production target: `https://bikewash.kauwatech.com/api/v1/`. Future auth: phone OTP login (SMS env placeholders added; email login kept for now).
 
 ## Figma Access Status
 
@@ -309,33 +309,42 @@ Build the remaining static screens needed before API integration.
 - Map search route disabled for static phase: Home search shows toast via `navigateToStationSearchMap`; route stub pops immediately.
 - Verification passed: `dart analyze` and `flutter test`.
 
-### Phase 2: API Integration (Paused — `Api-integration`)
+### Phase 2: API Integration (`editprofile-notification`)
 
 **Batch 1 — Auth (done, frozen)**
 
 - Login + register with fpdart `Either`, `AppToast`, token via `LocalStorageService` (`shared_preferences`).
 - `USE_MOCK_DATA` in `assets/env/.env`.
 - Remember Me, onboarding-once, logout token-only, splash resolver, loading overlay.
+- OTP register verify + forgot-password flows wired to live API (Mailhog locally).
 
 **Batch 2 — Home stations (done, frozen)**
 
 - `ApiWashStationRepository`, `ServiceStationMapper`, `api_paths.dart` (stations, nearest, suggest-nearest, locations).
 - Soft HTTP errors (validateStatus < 500).
 
-**Batches 3–11 (API active)**
+**Batches 3–11 (done locally)**
 
 - 3: `GET service-stations/{id}` + station `id` on list models.
 - 4: `GET vehicles` — picker + My Vehicle.
 - 5–6: bookings create/list/detail/cancel — My wash + wash detail.
-- 7: promo validate + payment initiate.
+- 7: promo validate + payment initiate (COD live; wallet WebView pending).
 - 8: ratings submit + list.
-- 9: profile update (`PUT auth/me` when confirmed).
+- 9: profile update via **PATCH `auth/profile`** + profile picture upload.
 - 10: `POST auth/logout` (optional).
-- 11: FCM token register + background handlers (coordinate Laravel route).
+- 11: FCM token register + push handlers + in-app list refresh.
 
-**Deferred (SMTP / later)**
+**Future auth (env prepared, not UI-switched yet)**
 
-- send-otp, verify-otp, live forgot-password (SMTP not ready), profile photo upload.
+- SMS OTP provider env vars in backend (`config/sms.php`).
+- Login will move to phone + password; email login remains for now.
+
+**Remaining before production release**
+
+- Deploy backend to `bikewash.kauwatech.com`.
+- Firebase service account JSON on server (`storage/app/firebase/service-account.json`).
+- Production SMTP for OTP email.
+- Khalti/eSewa WebView, favorites API wire, rewards UI (optional).
 
 ### Dev Handoff UI track (complete)
 
@@ -349,6 +358,6 @@ Figma: `Bike-wash` file key `16x5FR5xF6mJQ550ZNbMmU`, canvas **Dev Handoff** `7:
 
 **Testing discipline**
 
-- 33+ passing tests; `flutter analyze` after each milestone.
+- ~59 passing tests; `flutter analyze` after each milestone.
 
-Review checkpoint: device test Home → search → station → mock book slot on `OJUSLVIVT4BE75JZ`; auth + station APIs still work with `USE_MOCK_DATA=false`.
+Review checkpoint: device test register OTP → add vehicle → profile edit → book COD → admin status → push notification on `OJUSLVIVT4BE75JZ`.

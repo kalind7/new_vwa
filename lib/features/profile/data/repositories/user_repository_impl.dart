@@ -104,15 +104,15 @@ class UserRepositoryImpl implements UserRepository {
   @override
   Future<Either<Failure, UserProfile>> updateProfile({
     required String name,
-    required String email,
     required String phone,
+    String? profilePicturePath,
   }) async {
     if (AppConfig.useMockData) {
       return right(
         UserProfile(
           id: 0,
           name: name,
-          email: email,
+          email: 'user@example.com',
           phone: phone,
           vehicles: const [
             UserVehicle(
@@ -127,8 +127,8 @@ class UserRepositoryImpl implements UserRepository {
 
     return _profileRemoteDataSource.updateProfile(
       name: name,
-      email: email,
       phone: phone,
+      profilePicturePath: profilePicturePath,
     );
   }
 }

@@ -66,10 +66,15 @@ class HomeProvider extends ChangeNotifier {
 
     _latitude = latitude;
     _longitude = longitude;
-    _setLocationState(
-      label: address.isEmpty ? 'Saved location' : address,
-      isResolving: false,
-    );
+
+    final trimmedAddress = address.trim();
+    if (trimmedAddress.isNotEmpty && !_isGenericLocationLabel(trimmedAddress)) {
+      _setLocationState(label: trimmedAddress, isResolving: false);
+      return;
+    }
+
+    _setLocationState(label: 'Finding your location...', isResolving: true);
+    _refreshLocationLabelFromCoordinates();
   }
 
   Future<void> refreshForCurrentTab() async {
@@ -180,7 +185,11 @@ class HomeProvider extends ChangeNotifier {
       _setLocationState(label: locationLabel, isResolving: false);
       await loadStations();
     } catch (_) {
-      _setLocationState(label: 'Current area unavailable', isResolving: false);
+      final fallback = _coordinatesLabel(_latitude, _longitude);
+      _setLocationState(
+        label: fallback ?? 'Current area unavailable',
+        isResolving: false,
+      );
       await loadStations();
     } finally {
       _isRequestingLocation = false;
@@ -242,39 +251,102 @@ class HomeProvider extends ChangeNotifier {
   }
 
   Future<String> _locationLabelFor(Position position) async {
-    final placemarks = await placemarkFromCoordinates(
-      position.latitude,
-      position.longitude,
-    );
+    try {
+      final placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      ).timeout(const Duration(seconds: 8));
 
-    if (placemarks.isEmpty) {
-      return 'Current area detected';
+      if (placemarks.isEmpty) {
+        return _coordinatesLabel(position.latitude, position.longitude) ??
+            'Current area detected';
+      }
+
+      final place = placemarks.first;
+      final area = _firstNonEmpty([
+        place.subLocality,
+        place.locality,
+        place.name,
+        place.street,
+        place.thoroughfare,
+      ]);
+      final city = _firstNonEmpty([
+        place.locality,
+        place.subAdministrativeArea,
+        place.administrativeArea,
+      ]);
+
+      if (area == null && city == null) {
+        return _coordinatesLabel(position.latitude, position.longitude) ??
+            'Current area detected';
+      }
+      if (area == null) {
+        return city!;
+      }
+      if (city == null || area.toLowerCase() == city.toLowerCase()) {
+        return area;
+      }
+
+      return '$area, $city';
+    } catch (_) {
+      return _coordinatesLabel(position.latitude, position.longitude) ??
+          'Current area unavailable';
+    }
+  }
+
+  Future<void> _refreshLocationLabelFromCoordinates() async {
+    final latitude = _latitude;
+    final longitude = _longitude;
+    if (latitude == null || longitude == null) {
+      _setLocationState(label: 'Current area unavailable', isResolving: false);
+      return;
     }
 
-    final place = placemarks.first;
-    final area = _firstNonEmpty([
-      place.subLocality,
-      place.locality,
-      place.name,
-      place.street,
-    ]);
-    final city = _firstNonEmpty([
-      place.locality,
-      place.subAdministrativeArea,
-      place.administrativeArea,
-    ]);
+    try {
+      final label = await _locationLabelFor(
+        Position(
+          latitude: latitude,
+          longitude: longitude,
+          timestamp: DateTime.now(),
+          accuracy: 0,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speed: 0,
+          speedAccuracy: 0,
+        ),
+      );
+      _setLocationState(label: label, isResolving: false);
+      await loadStations();
+    } catch (_) {
+      _setLocationState(
+        label:
+            _coordinatesLabel(latitude, longitude) ??
+            'Current area unavailable',
+        isResolving: false,
+      );
+      await loadStations();
+    }
+  }
 
-    if (area == null && city == null) {
-      return 'Current area detected';
-    }
-    if (area == null) {
-      return city!;
-    }
-    if (city == null || area.toLowerCase() == city.toLowerCase()) {
-      return area;
-    }
+  bool _isGenericLocationLabel(String label) {
+    final normalized = label.trim().toLowerCase();
+    const generic = {
+      'current location',
+      'saved location',
+      'finding your location...',
+      'current area detected',
+      'current area unavailable',
+    };
+    return generic.contains(normalized);
+  }
 
-    return '$area, $city';
+  String? _coordinatesLabel(double? latitude, double? longitude) {
+    if (latitude == null || longitude == null) {
+      return null;
+    }
+    return '${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)}';
   }
 
   String? _firstNonEmpty(List<String?> values) {

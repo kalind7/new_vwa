@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../config/app_config.dart';
 import 'fcm_background_handler.dart';
+import 'notification_refresh_notifier.dart';
 import 'notification_remote_data_source.dart';
 
 class NotificationService {
@@ -13,14 +14,17 @@ class NotificationService {
     FirebaseMessaging? firebaseMessaging,
     FlutterLocalNotificationsPlugin? localNotifications,
     NotificationRemoteDataSource? notificationRemote,
+    NotificationRefreshNotifier? refreshNotifier,
   }) : _firebaseMessaging = firebaseMessaging ?? FirebaseMessaging.instance,
        _localNotifications =
            localNotifications ?? FlutterLocalNotificationsPlugin(),
-       _notificationRemote = notificationRemote;
+       _notificationRemote = notificationRemote,
+       _refreshNotifier = refreshNotifier;
 
   final FirebaseMessaging _firebaseMessaging;
   final FlutterLocalNotificationsPlugin _localNotifications;
   final NotificationRemoteDataSource? _notificationRemote;
+  final NotificationRefreshNotifier? _refreshNotifier;
 
   static bool _backgroundHandlerRegistered = false;
 
@@ -43,7 +47,8 @@ class NotificationService {
 
     await _localNotifications.initialize(initializationSettings);
 
-    FirebaseMessaging.onMessage.listen(_showForegroundNotification);
+    FirebaseMessaging.onMessage.listen(_handleIncomingMessage);
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleIncomingMessage);
     _firebaseMessaging.onTokenRefresh.listen((token) {
       registerTokenWithBackend(token);
     });
@@ -80,6 +85,11 @@ class NotificationService {
     if (token != null && token.isNotEmpty) {
       await registerTokenWithBackend(token);
     }
+  }
+
+  Future<void> _handleIncomingMessage(RemoteMessage message) async {
+    _refreshNotifier?.notifyRefresh();
+    await _showForegroundNotification(message);
   }
 
   Future<void> _showForegroundNotification(RemoteMessage message) async {

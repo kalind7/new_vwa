@@ -70,7 +70,10 @@ class UserProfile {
           payload['phone'] as String? ??
           payload['mobile'] as String?,
       avatarPath:
-          userPayload['avatar'] as String? ?? payload['avatar'] as String?,
+          userPayload['avatar'] as String? ??
+          userPayload['profile_picture'] as String? ??
+          payload['avatar'] as String? ??
+          payload['profile_picture'] as String?,
       vehicles: vehicles,
       locations: locations,
     );
@@ -117,7 +120,11 @@ class UserSavedLocation {
       return raw
           .whereType<Map<String, dynamic>>()
           .map(UserSavedLocation.fromJson)
-          .where((location) => location.address.isNotEmpty)
+          .where(
+            (location) =>
+                location.address.isNotEmpty ||
+                (location.latitude != 0 && location.longitude != 0),
+          )
           .toList();
     }
 

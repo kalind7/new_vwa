@@ -1,5 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+
+import '../../../../core/debug/agent_debug_log.dart';
+import '../../../auth/presentation/utils/auth_form_validators.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../auth/presentation/models/add_vehicle_route_args.dart';
@@ -32,11 +39,33 @@ class ProfileSettingScreen extends StatefulWidget {
 }
 
 class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _imagePicker = ImagePicker();
   var _isSaving = false;
   var _initialized = false;
+  String? _selectedImagePath;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      agentDebugLog(
+        location: 'profile_settings_screens.dart:initState',
+        message: 'Edit profile opened',
+        hypothesisId: 'H1',
+        data: {
+          'hasProfile': context.read<UserProfileProvider>().profile != null,
+        },
+      );
+      context.read<UserProfileProvider>().loadProfile();
+    });
+  }
 
   @override
   void dispose() {
@@ -56,23 +85,45 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
     _emailController.text = profile.email ?? '';
     _phoneController.text = profile.phone ?? '';
     _initialized = true;
+    agentDebugLog(
+      location: 'profile_settings_screens.dart:_bindProfile',
+      message: 'Profile fields prefilled',
+      hypothesisId: 'H2',
+      data: {
+        'nameLen': profile.name.length,
+        'hasEmail': (profile.email ?? '').isNotEmpty,
+        'phoneLen': (profile.phone ?? '').length,
+      },
+    );
+  }
+
+  Future<void> _pickProfilePicture() async {
+    final picked = await _imagePicker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() => _selectedImagePath = picked.path);
   }
 
   Future<void> _save() async {
-    final name = _nameController.text.trim();
-    final email = _emailController.text.trim();
-    final phone = _phoneController.text.trim();
-
-    if (name.isEmpty || email.isEmpty) {
-      AppToast.showError(context, 'Name and email are required.');
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false) || _isSaving) {
       return;
     }
+
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
 
     setState(() => _isSaving = true);
     final result = await context.read<UserProfileProvider>().updateProfile(
       name: name,
-      email: email,
       phone: phone,
+      profilePicturePath: _selectedImagePath,
     );
     if (!mounted) {
       return;
@@ -85,10 +136,21 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
     });
   }
 
+  ImageProvider? _avatarImage(String? avatarUrl) {
+    if (_selectedImagePath != null) {
+      return FileImage(File(_selectedImagePath!));
+    }
+    if (avatarUrl == null || avatarUrl.isEmpty) {
+      return null;
+    }
+    return NetworkImage(avatarUrl);
+  }
+
   @override
   Widget build(BuildContext context) {
     final profileProvider = context.watch<UserProfileProvider>();
     _bindProfile(profileProvider);
+    final avatarImage = _avatarImage(profileProvider.avatarUrl);
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -97,7 +159,9 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.xxl),
-            child: Column(
+            child: Form(
+              key: _formKey,
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
@@ -111,29 +175,45 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.gray25, width: 2),
                           color: AppColors.gray100,
+                          image: avatarImage != null
+                              ? DecorationImage(
+                                  image: avatarImage,
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
                         ),
+                        child: avatarImage == null
+                            ? const Icon(
+                                Icons.person_outline,
+                                size: 40,
+                                color: AppColors.gray400,
+                              )
+                            : null,
                       ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x0D101828),
-                              blurRadius: 2,
-                              offset: Offset(0, 1),
-                            ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs,
+                      GestureDetector(
+                        onTap: _pickProfilePicture,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x0D101828),
+                                blurRadius: 2,
+                                offset: Offset(0, 1),
+                              ),
+                            ],
                           ),
-                          child: Text(
-                            'Add',
-                            style: AppTextStyles.textXsMedium.copyWith(
-                              color: AppColors.gray700,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
+                            ),
+                            child: Text(
+                              avatarImage == null ? 'Add' : 'Edit',
+                              style: AppTextStyles.textXsMedium.copyWith(
+                                color: AppColors.gray700,
+                              ),
                             ),
                           ),
                         ),
@@ -153,6 +233,8 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
                   label: 'Name',
                   hintText: 'Your name',
                   controller: _nameController,
+                  validator: (value) =>
+                      AuthFormValidators.requiredName(value, 'Name'),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
@@ -160,6 +242,7 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
                   hintText: 'you@example.com',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                  enabled: false,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
@@ -167,10 +250,16 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
                   hintText: '98XXXXXXXX',
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(10),
+                  ],
+                  validator: AuthFormValidators.phone,
                 ),
                 const SizedBox(height: AppSpacing.xxxl),
                 AppButton(label: 'Save changes', onPressed: _save),
               ],
+            ),
             ),
           ),
           if (_isSaving || profileProvider.isLoading) const AppLoadingOverlay(),

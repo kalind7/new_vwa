@@ -37,14 +37,20 @@ class ProfileRemoteDataSource {
 
   Future<Either<Failure, UserProfile>> updateProfile({
     required String name,
-    required String email,
     required String phone,
+    String? profilePicturePath,
   }) async {
     try {
-      final response = await _apiClient.dio.put<Map<String, dynamic>>(
-        ApiPaths.authMe,
-        data: {'name': name, 'email': email, 'phone': phone},
-        options: Options(contentType: Headers.formUrlEncodedContentType),
+      final formData = FormData.fromMap({
+        'name': name,
+        'phone': phone,
+        if (profilePicturePath != null)
+          'profile_picture': await MultipartFile.fromFile(profilePicturePath),
+      });
+
+      final response = await _apiClient.dio.post<Map<String, dynamic>>(
+        ApiPaths.authProfile,
+        data: formData,
       );
 
       final data = response.data;
