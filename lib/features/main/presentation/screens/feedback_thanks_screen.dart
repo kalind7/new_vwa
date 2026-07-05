@@ -64,7 +64,7 @@ class FeedbackThanksScreen extends StatelessWidget {
                       Navigator.of(context).pushNamedAndRemoveUntil(
                         AppRoutes.mainShell,
                         (route) => false,
-                        arguments: 1,
+                        // arguments: 1,
                       ),
                 ),
               ),

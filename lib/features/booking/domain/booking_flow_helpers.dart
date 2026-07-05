@@ -1,50 +1,31 @@
+import '../../../../core/utils/date_formatter.dart';
 import '../../main/data/booking_flow_mock_data.dart';
 import '../../main/data/main_shell_mock_data.dart';
 
 /// Maps station API products into checkout service options.
 List<WashServiceMock> servicesFromStation(WashStationMock station) {
-  if (station.products.isNotEmpty) {
-    return station.products
-        .map(
-          (product) => WashServiceMock(
-            id: product.id.toString(),
-            title: product.name,
-            subtitle: 'At ${station.name}',
-            duration: '30 minute',
-            price: product.price ?? station.price,
-          ),
-        )
-        .toList();
+  if (station.products.isEmpty) {
+    return const [];
   }
 
-  if (station.serviceNames.isNotEmpty) {
-    return station.serviceNames
-        .asMap()
-        .entries
-        .map(
-          (entry) => WashServiceMock(
-            id: 'service-${entry.key}',
-            title: entry.value,
-            subtitle: 'At ${station.name}',
-            duration: '30 minute',
-            price: station.price,
-          ),
-        )
-        .toList();
-  }
-
-  return washServices;
+  return station.products
+      .map(
+        (product) => WashServiceMock(
+          id: product.id.toString(),
+          title: product.name,
+          subtitle: 'At ${station.name}',
+          duration: '30 minute',
+          price: product.price ?? station.price,
+        ),
+      )
+      .toList();
 }
 
 /// Generates bookable slots (client-side until backend slot API exists).
 List<WashSlotMock> slotsFromStation(WashStationMock station) {
   const times = ['09:00', '10:00', '11:30', '14:00', '16:00'];
-  final now = DateTime.now();
-  final todayLabel =
-      '${_month(now.month)} ${now.day}';
-  final tomorrow = now.add(const Duration(days: 1));
-  final tomorrowLabel =
-      '${_month(tomorrow.month)} ${tomorrow.day}';
+  final todayLabel = AppDateFormatter.formatYyyyMmDd('today');
+  final tomorrowLabel = AppDateFormatter.formatYyyyMmDd('tomorrow');
 
   final slots = <WashSlotMock>[];
   for (var i = 0; i < times.length; i++) {
@@ -68,24 +49,6 @@ List<WashSlotMock> slotsFromStation(WashStationMock station) {
     );
   }
   return slots;
-}
-
-String _month(int month) {
-  const names = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return names[month - 1];
 }
 
 /// Converts UI slot labels to API `H:i` format.

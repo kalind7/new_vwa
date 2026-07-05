@@ -21,48 +21,57 @@
 ## Feature Order
 
 1. Authentication
-   - Email/password login. **Done (batch 1).**
-   - Sign up. **Done (batch 1).**
+   - Email/password login. **Done.**
+   - Sign up. **Done.**
    - Token storage with `LocalStorageService` (`shared_preferences`). **Done.**
    - Remember Me, onboarding-once flag, splash resolver, logout (token-only). **Done.**
    - Dio authorization interceptor. **In use.**
-   - OTP send/verify, forgot-password API. **Not started.**
+   - OTP send/verify for register email verification. **Done (local Mailhog).**
+   - Forgot-password OTP + reset. **Done (local Mailhog).**
+   - Future: phone OTP login (SMS env prepared; UI still email login).
 
 2. Home, Stations, and Search
-   - Station list API (All / Nearby / Less distance tabs). **Done (batch 2).**
+   - Station list API (All / Nearby / Less distance tabs). **Done.**
    - `POST locations` before suggest-nearest. **Done.**
-   - Search/filter UI (filter icon present; map search disabled with toast). **Partial.**
-   - Station detail API. **Not started.**
+   - Search/filter UI (filter icon present; map search re-enabled in Dev Handoff). **Partial.**
+   - Station detail API. **Done.**
    - Loading, empty, and error states per tab. **Done for list.**
 
 3. Google Maps
    - Location permission handling (in-Home geolocation for label and nearest APIs). **Partial.**
-   - Show washing stations as map markers. **Not started — map route disabled.**
+   - Show washing stations as map markers. **Partial (flutter_map on home/search).**
    - Navigate to selected station using external maps. **Static UI only.**
 
 4. Booking
-   - Service selection.
-   - Date/time slot selection.
-   - Create booking.
-   - Booking history.
-   - Static UI complete; APIs not started.
+   - Service selection. **Done (API products).**
+   - Date/time slot selection. **Partial (client-generated slots).**
+   - Create booking. **Done.**
+   - Booking history. **Done (My Wash tab).**
 
 5. Payments
-   - Khalti integration.
-   - eSewa integration.
-   - Backend payment verification before marking booking as paid.
-   - Static billing UI complete; APIs not started.
+   - Khalti integration. **Partial (initiate API; WebView pending).**
+   - eSewa integration. **Partial (initiate API; WebView pending).**
+   - Backend payment verification before marking booking as paid. **COD done.**
+   - Billing UI complete.
 
 6. Notifications
-   - Firebase Cloud Messaging setup.
-   - Foreground local notification display.
-   - Device token registration API.
+   - Firebase Cloud Messaging setup. **Done (needs service account JSON on server).**
+   - Foreground local notification display. **Done.**
+   - Device token registration API. **Done (`POST auth/update-fcm-token`).**
+   - In-app notification list. **Done (refreshes on push).**
+   - Push on: register, first vehicle, promo, booking, status change, checkout, review. **Done (backend).**
 
-7. Polish and Release Readiness
-   - Figma UI matching.
-   - Error handling and validations (`AppToast`, soft HTTP on stations).
-   - Unit and widget tests — **33 passing**; add per feature going forward.
-   - Android/iOS configuration review.
+7. Profile
+   - GET `auth/me`. **Done.**
+   - PATCH `auth/profile` (name, phone, profile picture). **Done.**
+   - Edit Profile UI: prefilled, email read-only, 10-digit phone validation. **Done.**
+
+8. Polish and Release Readiness
+   - Figma UI matching. **Mostly done (Dev Handoff complete).**
+   - Error handling and validations (`AppToast`, soft HTTP on stations). **Done.**
+   - Unit and widget tests — **~59 passing**.
+   - Android/iOS configuration review. **Pending production deploy.**
+   - Deploy to `https://bikewash.kauwatech.com`. **Pending.**
 
 ## Verification After Each Feature
 
@@ -76,11 +85,9 @@
 - Android package path is `com.kauwatech.vwa`.
 - Provider foundation added.
 - Firebase notification dependencies, native config files, and service skeleton added.
-- Milestones 1–5 static UI completed across branches `authentication-fixes`, `phase-4-main-shell`, `phase-5-static-flow`.
-- **Current branch: `Api-integration`** — API work in progress.
-- **API batch 1 (auth):** Login/register with fpdart `Either`, `AppToast`, `AppLoadingOverlay`, token via `LocalStorageService`, `SplashNavigationResolver`, remember-me, onboarding-once, post-auth routes (login → main shell, register → add vehicle).
-- **API batch 2 (home stations):** `ApiWashStationRepository`, three tabs (All → `service-stations`, Nearby → `service-stations/nearest`, Less distance → `suggest-nearest`), `ServiceStationMapper`, `api_paths.dart` including `locations` POST.
-- Map search route remains disabled; Home search shows toast.
-- Latest verification: `flutter test` — 33 tests passing.
-- Remaining API work: OTP, profile/vehicles, station detail, booking, payments, FCM; re-enable map when location/map APIs begin.
+- Milestones 1–5 static UI + Dev Handoff UI completed.
+- **Current branch: `editprofile-notification`.**
+- **Backend:** `/home/kalind7/workspace/bike-wash` (Docker local; production target `bikewash.kauwatech.com`).
+- Customer API golden path wired locally with `USE_MOCK_DATA=false`.
+- Remaining: production deploy, Firebase service account on VPS, real SMTP, wallet WebView, favorites/rewards UI.
 - User runs live device tests; assistant does not commit unless asked.

@@ -6,6 +6,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../config/app_config.dart';
 import '../../../../config/app_spacing.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../models/verify_email_route_args.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_loading_overlay.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -88,9 +89,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
       (_) {
         setState(() => _isSubmitting = false);
         AppToast.showSuccess(context, 'Registration successful.');
-        Navigator.of(
-          context,
-        ).pushNamedAndRemoveUntil(AppRoutes.addVehicle, (route) => false);
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.verifyEmail,
+          (route) => false,
+          arguments: VerifyEmailRouteArgs(
+            email: _emailController.text.trim(),
+          ),
+        );
       },
     );
   }

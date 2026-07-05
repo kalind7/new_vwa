@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -5,7 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../config/app_config.dart';
+import '../navigation/notification_navigation.dart';
 import 'fcm_background_handler.dart';
+import 'notification_refresh_notifier.dart';
 import 'notification_remote_data_source.dart';
 
 class NotificationService {
@@ -13,14 +16,17 @@ class NotificationService {
     FirebaseMessaging? firebaseMessaging,
     FlutterLocalNotificationsPlugin? localNotifications,
     NotificationRemoteDataSource? notificationRemote,
+    NotificationRefreshNotifier? refreshNotifier,
   }) : _firebaseMessaging = firebaseMessaging ?? FirebaseMessaging.instance,
        _localNotifications =
            localNotifications ?? FlutterLocalNotificationsPlugin(),
-       _notificationRemote = notificationRemote;
+       _notificationRemote = notificationRemote,
+       _refreshNotifier = refreshNotifier;
 
   final FirebaseMessaging _firebaseMessaging;
   final FlutterLocalNotificationsPlugin _localNotifications;
   final NotificationRemoteDataSource? _notificationRemote;
+  final NotificationRefreshNotifier? _refreshNotifier;
 
   static bool _backgroundHandlerRegistered = false;
 
@@ -41,9 +47,29 @@ class NotificationService {
       iOS: iosSettings,
     );
 
-    await _localNotifications.initialize(initializationSettings);
+    await _localNotifications.initialize(
+      initializationSettings,
+      onDidReceiveNotificationResponse: (response) {
+        NotificationNavigation.handlePayload(response.payload);
+      },
+    );
 
-    FirebaseMessaging.onMessage.listen(_showForegroundNotification);
+    final launchDetails =
+        await _localNotifications.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp == true) {
+      NotificationNavigation.handlePayload(
+        launchDetails?.notificationResponse?.payload,
+      );
+    }
+
+    FirebaseMessaging.onMessage.listen(_handleIncomingMessage);
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleOpenedMessage);
+
+    final initialMessage = await _firebaseMessaging.getInitialMessage();
+    if (initialMessage != null) {
+      _handleOpenedMessage(initialMessage);
+    }
+
     _firebaseMessaging.onTokenRefresh.listen((token) {
       registerTokenWithBackend(token);
     });
@@ -82,6 +108,29 @@ class NotificationService {
     }
   }
 
+  Future<void> _handleIncomingMessage(RemoteMessage message) async {
+    _refreshNotifier?.notifyRefresh();
+    await _showForegroundNotification(message);
+  }
+
+  void _handleOpenedMessage(RemoteMessage message) {
+    _refreshNotifier?.notifyRefresh();
+    final data = Map<String, dynamic>.from(message.data);
+    if (data.isNotEmpty) {
+      NotificationNavigation.handleRemoteData(data);
+      return;
+    }
+    final notification = message.notification;
+    if (notification != null) {
+      NotificationNavigation.handlePayload(
+        jsonEncode({
+          'type': message.data['type'] ?? '',
+          'data': message.data,
+        }),
+      );
+    }
+  }
+
   Future<void> _showForegroundNotification(RemoteMessage message) async {
     final notification = message.notification;
     if (notification == null) return;
@@ -99,11 +148,17 @@ class NotificationService {
       iOS: iosDetails,
     );
 
+    final payload = jsonEncode({
+      'type': message.data['type'] ?? '',
+      'data': message.data,
+    });
+
     await _localNotifications.show(
       notification.hashCode,
       notification.title,
       notification.body,
       details,
+      payload: payload,
     );
   }
 }

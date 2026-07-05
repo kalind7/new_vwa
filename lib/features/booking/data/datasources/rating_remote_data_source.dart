@@ -52,4 +52,30 @@ class RatingRemoteDataSource {
       return left(mapDioException(error));
     }
   }
+
+  Future<Either<Failure, List<Map<String, dynamic>>>> fetchStationRatings(
+    String stationId,
+  ) async {
+    try {
+      final response = await _apiClient.dio.get<Map<String, dynamic>>(
+        ApiPaths.stationRatings(stationId),
+        options: Options(headers: const {'Accept': 'application/json'}),
+      );
+
+      final data = response.data?['data'];
+      if (data is List) {
+        return right(data.whereType<Map<String, dynamic>>().toList());
+      }
+      if (data is Map<String, dynamic>) {
+        final ratings = data['ratings'] ?? data['data'];
+        if (ratings is List) {
+          return right(ratings.whereType<Map<String, dynamic>>().toList());
+        }
+      }
+
+      return right(const []);
+    } on DioException catch (error) {
+      return left(mapDioException(error));
+    }
+  }
 }

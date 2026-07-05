@@ -2,114 +2,91 @@ Vehicle Washing App (VWA) - Project Context
 
 Purpose
 - Flutter mobile app for vehicle washing service booking.
-- Users should search washing stations, view station details, book services, pay through Nepali wallets, receive notifications, and navigate through Google Maps.
+- Users search washing stations, view station details, book services, pay through Nepali wallets, receive notifications, and navigate through Google Maps.
 
 Standing User Instructions
 - Target Android and iOS only.
 - Do not build APK/IPA files from the assistant side unless explicitly requested.
 - The user will run the app manually on device OJUSLVIVT4BE75JZ.
 - After every feature integration, use static verification such as flutter analyze and focused tests when possible.
-- Update this file after every user query so the project context remains current.
+- Update this file and PLAN.md / SUMMARY.md after major milestones.
 - Do not commit unless the user explicitly asks.
 
 Current Technical Decisions
 - State management: Provider.
 - API client: Dio (station calls use soft HTTP handling: validateStatus < 500).
-- Auth and app preferences: shared_preferences via LocalStorageService (access token, has_seen_onboarding, remember-me email/password).
-- USE_MOCK_DATA toggle in assets/env/.env for mock vs live auth.
-- Local cache: Hive (legacy/planned; auth prefs are in LocalStorageService).
+- Auth and app preferences: shared_preferences via LocalStorageService.
+- USE_MOCK_DATA toggle in assets/env/.env for mock vs live API.
 - Notifications: Firebase Core, Firebase Messaging, Flutter Local Notifications.
-- Maps: flutter_map on Droplet home + Search flow screen; Home search opens StationSearchMapScreen.
-- Payments: Khalti and eSewa planned (static UI done).
-- Feedback: bot_toast via AppToast (green success, red error, gray400 neutral, bottom).
-- Loading: AppLoadingOverlay + AppLogoProgressIndicator (center screen, not button spinners).
+- Maps: flutter_map on Droplet home + Search flow screen.
+- Payments: Khalti and eSewa (initiate API wired; WebView pending).
+- Feedback: bot_toast via AppToast.
+- Loading: AppLoadingOverlay + AppLogoProgressIndicator.
 - Package/bundle ID: com.kauwatech.vwa.
 
 Firebase
 - Firebase project: vehicle-washing-application.
-- Android Firebase app ID: 1:544772728837:android:9dedbae23c26ca8fa2d46c.
-- iOS Firebase app ID: 1:544772728837:ios:0466e254df1c2697a2d46c.
-- Native config files are present:
-  - android/app/google-services.json
-  - ios/Runner/GoogleService-Info.plist
-- Flutter options file is present:
-  - lib/firebase_options.dart
-- Backend (Laravel) uses same Firebase project for push; app registers FCM token after login when ENABLE_FIREBASE_NOTIFICATIONS=true.
+- Flutter: lib/firebase_options.dart, android/app/google-services.json, ios/Runner/GoogleService-Info.plist.
+- Backend: config/firebase.php, kreait/firebase-php; service account at storage/app/firebase/service-account.json (manual step).
+- Push triggers: register, first vehicle, promo, booking, status change, checkout, review.
 
 Current Project Status
-- Flutter app under /home/kalind7/visual_studio_projects/new_vwa/VWA.
+- Flutter app: /home/kalind7/visual_studio_projects/new_vwa/VWA.
+- Backend: /home/kalind7/workspace/bike-wash.
+- Branch: editprofile-notification.
 - Milestones 1–5 static UI + Dev Handoff UI (A–E) complete.
-- API integration ACTIVE on branch Api-integration.
-- Batches 1–2 done: auth login/register, home station tabs, GET auth/me, POST vehicles.
-- Batches 3–11 in progress: station detail, vehicles list, bookings, payments, reviews, profile edit, FCM.
-- 41+ passing tests.
-- User tests live on Android device OJUSLVIVT4BE75JZ.
+- Customer API golden path wired locally (USE_MOCK_DATA=false).
+- ~59 passing tests.
 
-Current Implementation Priority
-- Batch 3+: station id + GET detail, bookings CRUD, GET vehicles, promo/payment, ratings, profile PUT, FCM token.
-- Dev Handoff UI flows frozen (no route changes).
-- OTP/send-otp/forgot-password deferred (SMTP not ready).
-- Profile photo upload skipped (no endpoint).
-
-App Entry And Auth Routing (Api-integration)
+App Entry And Auth Routing
 - SplashScreen: SplashNavigationResolver checks token + has_seen_onboarding.
-- Valid token -> mainShell (dashboard).
+- Valid token -> mainShell.
 - No token + first launch -> OnboardingScreen.
 - No token + seen onboarding -> LoginScreen.
 - Login success -> mainShell.
-- Register success -> addVehicle (OTP skipped).
+- Register success -> verifyEmail (OTP) -> addVehicle -> mainShell.
+- Forgot password -> OTP verify -> reset password -> login.
 - Remember Me: saves email+password; NOT cleared on logout.
 - Logout: clears token; optional POST auth/logout when live.
-- Add vehicle: POST vehicles per plate (form-urlencoded).
-- Main shell: UserProfileProvider loads GET auth/me.
+- Future auth: phone OTP login (SMS env prepared; email login for now).
+
+Profile API
+- GET auth/me — read profile (unchanged).
+- PATCH auth/profile — update name, phone (10 digits), profile_picture multipart.
+- Edit Profile UI: prefilled on open; email read-only; phone exactly 10 digits.
 
 Home Station API (done)
 - All: GET service-stations.
 - Nearby: GET service-stations/nearest.
 - Less distance: GET suggest-nearest (auth + POST locations first).
-- Station cards include API id for detail/booking.
 
-Profile & Vehicles API
-- GET auth/me, POST vehicles (one plate per request).
-- GET vehicles for picker and My Vehicle screen.
-- PUT auth/me for profile edit (when backend accepts).
+Bookings, Payments, Ratings, Notifications (done locally)
+- POST/GET bookings, validate-promo, payments/initiate (COD live).
+- POST ratings, GET ratings/my-ratings.
+- GET notifications; FCM via POST auth/update-fcm-token.
 
-Bookings API (in progress)
-- POST bookings (JSON: service_station_id, vehicle_id, booking_date, booking_time, products[], payment_method, promo_code).
-- GET bookings, GET bookings/{id}, POST bookings/{id}/cancel.
-- My wash tab and wash detail use live data when USE_MOCK_DATA=false.
+Local URLs
+- API: http://localhost:8000/api/v1/
+- Admin: http://localhost:8000/admin
+- Mailhog: http://localhost:8025
+- Test user: user@user.com / secret
 
-Payments & Reviews
-- POST promo-codes/validate on checkout Apply.
-- POST payments/initiate on payment method screen.
-- POST ratings, GET user/ratings, GET service-stations/{id}/ratings.
+Production URLs (configured, deploy pending)
+- API: https://bikewash.kauwatech.com/api/v1/
+- Admin: https://bikewash.kauwatech.com/admin
+- Flutter env: assets/env/.env.production
 
-FCM
-- ENABLE_FIREBASE_NOTIFICATIONS in assets/env/.env.
-- NotificationService: foreground, background handler, token refresh.
-- POST fcm-token (or backend-confirmed path) after login with Bearer token.
-
-Figma Status
-- Bike-wash file key 16x5FR5xF6mJQ550ZNbMmU, Dev Handoff node 7:4.
-
-Key Files
-- lib/core/network/api_paths.dart
-- lib/core/di/app_dependencies.dart
-- lib/features/main/data/api_wash_station_repository.dart
-- lib/features/booking/ (bookings API)
-- lib/features/profile/
-- lib/core/services/notification_service.dart
-- .cursor/agents/vwa-api-integration.md, vwa-platform-permissions.md
+Remaining Before Release
+- VPS deploy (bike-wash/docs/deploy-backend.md).
+- Firebase service account JSON on server.
+- Production SMTP for OTP email.
+- Khalti/eSewa WebView, favorites API wire, rewards UI (optional).
 
 How User Runs App
 - Device: OJUSLVIVT4BE75JZ
-- Command: flutter run -d OJUSLVIVT4BE75JZ
-- Live API: USE_MOCK_DATA=false in assets/env/.env
-
-Platform Permissions & Connectivity
-- HTTP cleartext for bike.yarsanptech.com (Android network_security_config, iOS ATS).
-- ConnectivityProvider + NoInternetScreen global gate.
-- POST_NOTIFICATIONS for FCM.
+- Local: flutter run -d OJUSLVIVT4BE75JZ --dart-define=API_BASE_URL=http://<LAN_IP>:8000/api/v1/
+- Production: flutter run --dart-define=ENV_FILE=assets/env/.env.production
 
 Latest Query Update
-- Resume API integration plan approved: batches 3–11, OTP deferred, FCM active with Laravel Firebase backend.
+- Chat summarized into PLAN.md, SUMMARY.md, docs/PROJECT_PLAN.md, chat_summary.md, README.md, docs/API_INTEGRATION_ISSUES.md, docs/E2E_GOLDEN_PATH.md.
+- Profile edit UX: prefilled fields, read-only email, 10-digit phone validation.

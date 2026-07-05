@@ -25,16 +25,15 @@ Current package/bundle identifier:
 
 ## Current Status
 
-- Flutter project created as `vwa`.
-- Android and iOS platforms are configured.
-- Firebase apps are registered and configured for `com.kauwatech.vwa`.
-- Provider foundation is in place, and the current main/booking flows use feature providers for tab, Home/location, map/search, and booking selection state.
-- API client and secure token storage skeletons are available.
-- Static design system, splash/onboarding, and auth screens are implemented.
-- Auth screens are static/mock only: login, sign up, forgot password, verify email, verify OTP, reset password, and add vehicle number.
-- Current pre-Phase-4 branch: `authentication-fixes`, covering splash timing, auth panel height consistency, multi-vehicle number entry, keyboard dismissal, 10-digit phone validation, and six-box OTP verification.
-- Current Phase 5 branch: `phase-5-static-flow`, adding the static booking/payment/wash-detail flow, shared popup/dialog and bottom-sheet components, logo-centered exit/logout confirmations, SVG icon wrapper usage, Provider-backed booking state, and route-managed static screens.
-- Project plan is documented in `docs/PROJECT_PLAN.md`.
+- Flutter project `vwa` with Android/iOS configured (`com.kauwatech.vwa`).
+- Static UI (Milestones 1–5) + Dev Handoff UI complete.
+- **Live API integration** on branch `editprofile-notification` with `USE_MOCK_DATA=false`.
+- Auth: email/password login, register with email OTP verification, forgot-password OTP flow.
+- Customer flows wired: stations, detail, vehicles, bookings, promo, COD, ratings, profile edit (PATCH + photo), notifications, FCM token.
+- Firebase project: `vehicle-washing-application` (`lib/firebase_options.dart`).
+- Production API target: `https://bikewash.kauwatech.com/api/v1/` (`assets/env/.env.production`).
+- Backend: Laravel at `/home/kalind7/workspace/bike-wash` (Docker local stack).
+- Project plan: `docs/PROJECT_PLAN.md`, handoff: `SUMMARY.md`, session log: `chat_summary.md`.
 
 ## Running Locally
 
@@ -59,11 +58,17 @@ Profiles:
 | iOS Simulator / same machine | `assets/env/.env` (localhost) |
 | Android emulator | `assets/env/.env.android_emulator` via `--dart-define=ENV_FILE=assets/env/.env.android_emulator` |
 | Physical device (same Wi‑Fi) | `--dart-define=API_BASE_URL=http://<HOST_LAN_IP>:8000/api/v1/` |
-| Production | `assets/env/.env.production` |
+| Production | `assets/env/.env.production` → `https://bikewash.kauwatech.com/api/v1/` |
 
-Start local backend: see bike-wash [`docs/LOCAL_SETUP.md`](/home/kalind7/workspace/bike-wash/docs/LOCAL_SETUP.md).
+Start local backend: `cd /home/kalind7/workspace/bike-wash && make up`
 
-Run on the connected Android phone:
+| Local service | URL |
+|---------------|-----|
+| API | http://localhost:8000/api/v1/ |
+| Admin | http://localhost:8000/admin |
+| OTP emails (Mailhog) | http://localhost:8025 |
+
+Run on the connected Android phone (physical device needs LAN IP):
 
 ```bash
 flutter run -d OJUSLVIVT4BE75JZ

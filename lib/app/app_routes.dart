@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../features/auth/presentation/models/add_vehicle_route_args.dart';
+import '../features/auth/presentation/models/otp_verification_route_args.dart';
+import '../features/auth/presentation/models/reset_password_route_args.dart';
+import '../features/auth/presentation/models/verify_email_route_args.dart';
 import '../features/auth/presentation/screens/add_vehicle_screen.dart';
 import '../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
@@ -75,9 +78,33 @@ class AppRoutes {
       login => (_) => const LoginScreen(),
       signUp => (_) => const SignUpScreen(),
       forgotPassword => (_) => const ForgotPasswordScreen(),
-      verifyEmail => (_) => const VerifyEmailScreen(),
-      verifyOtp => (_) => const OtpVerificationScreen(),
-      resetPassword => (_) => const ResetPasswordScreen(),
+      verifyEmail => (_) {
+        final args = settings.arguments;
+        final email = args is VerifyEmailRouteArgs ? args.email : '';
+        return VerifyEmailScreen(email: email);
+      },
+      verifyOtp => (_) {
+        final args = settings.arguments;
+        if (args is OtpVerificationRouteArgs) {
+          return OtpVerificationScreen(
+            identifier: args.identifier,
+            purpose: args.purpose,
+            title: args.title,
+            subtitle: args.subtitle,
+          );
+        }
+        return const OtpVerificationScreen();
+      },
+      resetPassword => (_) {
+        final args = settings.arguments;
+        if (args is ResetPasswordRouteArgs) {
+          return ResetPasswordScreen(
+            identifier: args.identifier,
+            otp: args.otp,
+          );
+        }
+        return const ResetPasswordScreen();
+      },
       addVehicle => (_) {
         final args = settings.arguments;
         final fromProfile = args is AddVehicleRouteArgs

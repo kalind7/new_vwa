@@ -8,27 +8,42 @@ import 'package:provider/provider.dart';
 
 import 'package:vwa/app/app_routes.dart';
 import 'package:vwa/core/di/app_dependencies.dart';
+import 'package:vwa/core/error/failure.dart';
+import 'package:vwa/features/profile/data/models/user_profile.dart';
 import 'package:vwa/features/auth/domain/repositories/auth_repository.dart';
 import 'package:vwa/features/auth/presentation/screens/add_vehicle_screen.dart';
 import 'package:vwa/features/auth/presentation/screens/login_screen.dart';
 import 'package:vwa/features/auth/presentation/screens/sign_up_screen.dart';
+import 'package:vwa/features/auth/presentation/screens/verify_email_screen.dart';
 import 'package:vwa/features/booking/domain/repositories/booking_repository.dart';
+import 'package:vwa/features/booking/presentation/providers/wash_bookings_provider.dart';
 import 'package:vwa/features/main/data/wash_station_repository.dart';
 import 'package:vwa/features/main/presentation/screens/main_shell_screen.dart';
 import 'package:vwa/features/profile/domain/repositories/user_repository.dart';
+import 'package:vwa/features/profile/presentation/providers/user_profile_provider.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 
+class _MockUserRepository extends Mock implements UserRepository {}
+
 void main() {
   late _MockAuthRepository authRepository;
+  late _MockUserRepository userRepository;
 
   setUpAll(() async {
     await dotenv.load(fileName: 'assets/env/.env');
+    dotenv.env['ENABLE_FIREBASE_NOTIFICATIONS'] = 'false';
   });
 
   setUp(() {
     authRepository = _MockAuthRepository();
+    userRepository = _MockUserRepository();
     when(() => authRepository.logout()).thenAnswer((_) async => right(null));
+    when(() => userRepository.fetchProfile()).thenAnswer(
+      (_) async => right(
+        const UserProfile(id: 1, name: 'Test User', email: 'user@example.com'),
+      ),
+    );
   });
 
   Future<void> pumpAuthApp(WidgetTester tester, Widget home) async {
@@ -45,9 +60,17 @@ void main() {
           Provider<WashStationRepository>.value(
             value: const MockWashStationRepository(),
           ),
-          Provider<UserRepository>.value(value: dependencies.userRepository),
+          Provider<UserRepository>.value(value: userRepository),
           Provider<BookingRepository>.value(
             value: dependencies.bookingRepository,
+          ),
+          ChangeNotifierProvider(
+            create: (context) =>
+                UserProfileProvider(context.read<UserRepository>()),
+          ),
+          ChangeNotifierProvider(
+            create: (context) =>
+                WashBookingsProvider(context.read<BookingRepository>()),
           ),
         ],
         child: MaterialApp(
@@ -57,6 +80,7 @@ void main() {
           navigatorObservers: [BotToastNavigatorObserver()],
           home: home,
           routes: {
+            AppRoutes.verifyEmail: (_) => const VerifyEmailScreen(email: 'jane@example.com'),
             AppRoutes.addVehicle: (_) => const AddVehicleScreen(),
             AppRoutes.mainShell: (_) => const MainShellScreen(),
           },
@@ -66,7 +90,7 @@ void main() {
   }
 
   group('Auth post-submit navigation', () {
-    testWidgets('register success navigates to add vehicle screen', (
+    testWidgets('register success navigates to verify email screen', (
       WidgetTester tester,
     ) async {
       final originalOnError = FlutterError.onError;
@@ -116,7 +140,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('Setup your profile'), findsOneWidget);
+      expect(find.text('Check your email'), findsOneWidget);
       expect(find.text('Sign in to your Account'), findsNothing);
     });
 

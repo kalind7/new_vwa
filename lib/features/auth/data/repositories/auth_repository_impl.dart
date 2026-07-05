@@ -81,4 +81,54 @@ class AuthRepositoryImpl implements AuthRepository {
     await _localStorage.clearTokens();
     return right(null);
   }
+
+  @override
+  Future<Either<Failure, void>> sendOtp({
+    required String identifier,
+    required String purpose,
+  }) {
+    if (AppConfig.useMockData) {
+      return Future.value(right(null));
+    }
+    return _remoteDataSource.sendOtp(identifier: identifier, purpose: purpose);
+  }
+
+  @override
+  Future<Either<Failure, void>> verifyOtp({
+    required String identifier,
+    required String otp,
+  }) {
+    if (AppConfig.useMockData) {
+      return Future.value(right(null));
+    }
+    return _remoteDataSource.verifyOtp(identifier: identifier, otp: otp);
+  }
+
+  @override
+  Future<Either<Failure, void>> forgotPassword({
+    required String identifier,
+  }) {
+    if (AppConfig.useMockData) {
+      return Future.value(right(null));
+    }
+    return _remoteDataSource.forgotPassword(identifier: identifier);
+  }
+
+  @override
+  Future<Either<Failure, void>> resetPassword({
+    required String identifier,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) {
+    if (AppConfig.useMockData) {
+      return Future.value(right(null));
+    }
+    return _remoteDataSource.resetPassword(
+      identifier: identifier,
+      otp: otp,
+      password: password,
+      passwordConfirmation: passwordConfirmation,
+    );
+  }
 }

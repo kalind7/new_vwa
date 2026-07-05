@@ -35,6 +35,7 @@ class _WashDetailScreenState extends State<WashDetailScreen> {
   var _isCancelled = false;
   var _isLoading = false;
   var _isCancelling = false;
+  var _checkoutCompleted = false;
   Timer? _statusPollTimer;
 
   @override
@@ -109,6 +110,25 @@ class _WashDetailScreenState extends State<WashDetailScreen> {
     );
   }
 
+  Future<void> _startCheckout() async {
+    final completed = await Navigator.of(context).pushNamed(
+      AppRoutes.bookingSummary,
+      arguments: bookingDraftFromWashBooking(_booking),
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    if (completed == true) {
+      setState(() => _checkoutCompleted = true);
+      await _loadBookingDetail();
+      if (mounted) {
+        context.read<WashBookingsProvider>().loadBookings();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -143,17 +163,10 @@ class _WashDetailScreenState extends State<WashDetailScreen> {
                         ),
                         if (_showActions)
                           _WashDetailActions(
-                            isWashing: _isWashing,
+                            showCheckout: _showCheckout,
                             canCancel: _canCancel,
                             isCompleted: _isCompleted,
-                            onCheckOut: () {
-                              Navigator.of(context).pushNamed(
-                                AppRoutes.bookingSummary,
-                                arguments: bookingDraftFromWashBooking(
-                                  _booking,
-                                ),
-                              );
-                            },
+                            onCheckOut: _startCheckout,
                             onCancel: _confirmCancel,
                             onWriteReview: () {
                               Navigator.of(context).pushNamed(
@@ -173,10 +186,14 @@ class _WashDetailScreenState extends State<WashDetailScreen> {
   }
 
   bool get _isCompleted => _booking.status == 'Completed';
-  bool get _isWashing => _booking.isWashing;
   bool get _canCancel => _booking.canCancel && !_isCompleted;
+  bool get _showCheckout =>
+      _booking.status == 'In Wash' &&
+      _booking.needsCheckout &&
+      !_checkoutCompleted &&
+      !_isCancelled;
   bool get _showActions =>
-      !_isCancelled && (_isCompleted || _canCancel || _isWashing);
+      !_isCancelled && (_isCompleted || _canCancel || _showCheckout);
 }
 
 class _WashDetailBody extends StatelessWidget {
@@ -210,7 +227,7 @@ class _WashDetailBody extends StatelessWidget {
 
 class _WashDetailActions extends StatelessWidget {
   const _WashDetailActions({
-    required this.isWashing,
+    required this.showCheckout,
     required this.canCancel,
     required this.isCompleted,
     required this.onCheckOut,
@@ -218,7 +235,7 @@ class _WashDetailActions extends StatelessWidget {
     required this.onWriteReview,
   });
 
-  final bool isWashing;
+  final bool showCheckout;
   final bool canCancel;
   final bool isCompleted;
   final VoidCallback onCheckOut;
@@ -241,17 +258,17 @@ class _WashDetailActions extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (isWashing || canCancel) ...[
+              if (showCheckout) ...[
                 AppButton(
                   label: 'Check out',
                   variant: AppButtonVariant.secondary,
                   onPressed: onCheckOut,
                 ),
-                if (canCancel && !isWashing) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  AppButton(label: 'Cancel booking', onPressed: onCancel),
-                ],
-              ] else if (isCompleted)
+                if (canCancel) const SizedBox(height: AppSpacing.md),
+              ],
+              if (canCancel)
+                AppButton(label: 'Cancel booking', onPressed: onCancel),
+              if (isCompleted)
                 AppButton(
                   label: 'Write a review',
                   variant: AppButtonVariant.secondary,

@@ -106,13 +106,18 @@ class WashBookingMock {
     required this.canCancel,
     this.stationId,
     this.vehicleId,
+    this.productId,
     this.paymentMethod,
+    this.paymentStatus = '',
     this.rawStatus = '',
+    this.promoCode,
+    this.promoDiscountAmount,
   });
 
   final String? id;
   final String? stationId;
   final String? vehicleId;
+  final String? productId;
   final String station;
   final String location;
   final String status;
@@ -123,7 +128,10 @@ class WashBookingMock {
   final String price;
   final bool canCancel;
   final String? paymentMethod;
+  final String paymentStatus;
   final String rawStatus;
+  final String? promoCode;
+  final double? promoDiscountAmount;
 
   bool get isActiveBooking {
     final value = rawStatus.toLowerCase();
@@ -132,21 +140,32 @@ class WashBookingMock {
 
   bool get isWashing {
     final value = rawStatus.toLowerCase();
-    return value.contains('wash') && !value.contains('complete');
+    return value.contains('in_wash') ||
+        (value.contains('wash') && !value.contains('complete'));
+  }
+
+  bool get needsCheckout {
+    if (status != 'In Wash') {
+      return false;
+    }
+    return paymentStatus.toLowerCase() != 'paid';
   }
 }
 
 extension WashBookingMockProgress on WashBookingMock {
   /// Dev Handoff steps: 0 Booking, 1 Washing, 2 Finish (all done).
   int get washProgressStep {
-    switch (status) {
-      case 'Completed':
-        return 2;
-      case 'Washing':
-        return 1;
-      default:
-        return 0;
+    final value = rawStatus.toLowerCase();
+    if (value.contains('complete') || status == 'Completed') {
+      return 2;
     }
+    if (value.contains('in_queue') ||
+        value.contains('in_wash') ||
+        status == 'In Queue' ||
+        status == 'In Wash') {
+      return 1;
+    }
+    return 0;
   }
 }
 
@@ -225,7 +244,7 @@ const washBookings = [
     id: '1',
     station: 'Sparkle Bike Wash',
     location: 'Jhamsikhel, Laltipur',
-    status: 'Booked',
+    status: 'Pending',
     date: 'Today',
     time: '10:00 AM',
     service: 'Exterior Wash',

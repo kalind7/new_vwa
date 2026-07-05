@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_svg_icon.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/profile_avatar.dart';
 import '../../data/wash_station_repository.dart';
+import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../profile/presentation/providers/user_profile_provider.dart';
 import '../providers/home_provider.dart';
 import '../providers/main_shell_provider.dart';
@@ -212,6 +213,9 @@ class _HomeTabState extends State<HomeTab> with WidgetsBindingObserver {
                             child: _HomeHeader(
                               currentLocation: provider.currentLocation,
                               isResolvingLocation: provider.isResolvingLocation,
+                              unreadCount: context
+                                  .watch<NotificationsProvider>()
+                                  .unreadCount,
                               onSearch: () =>
                                   navigateToStationSearchMap(context),
                               onNotifications: () => Navigator.of(context)
@@ -378,12 +382,14 @@ class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.currentLocation,
     required this.isResolvingLocation,
+    required this.unreadCount,
     required this.onSearch,
     required this.onNotifications,
   });
 
   final String currentLocation;
   final bool isResolvingLocation;
+  final int unreadCount;
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
 
@@ -440,11 +446,18 @@ class _HomeHeader extends StatelessWidget {
                 color: AppColors.white,
               ),
             ),
-            IconButton(
-              onPressed: onNotifications,
-              icon: const AppSvgIcon(
-                AppSvgIconName.notification,
-                color: AppColors.white,
+            Badge(
+              isLabelVisible: unreadCount > 0,
+              label: Text(
+                unreadCount > 99 ? '99+' : '$unreadCount',
+                style: const TextStyle(fontSize: 10),
+              ),
+              child: IconButton(
+                onPressed: onNotifications,
+                icon: const AppSvgIcon(
+                  AppSvgIconName.notification,
+                  color: AppColors.white,
+                ),
               ),
             ),
           ],

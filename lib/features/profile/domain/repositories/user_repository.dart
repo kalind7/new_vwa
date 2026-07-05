@@ -22,7 +22,7 @@ abstract class UserRepository {
 
   Future<Either<Failure, UserProfile>> updateProfile({
     required String name,
-    required String email,
     required String phone,
+    String? profilePicturePath,
   });
 }

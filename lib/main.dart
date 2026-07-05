@@ -8,6 +8,7 @@ import 'app/vwa_app.dart';
 import 'config/app_config.dart';
 import 'core/connectivity/connectivity_provider.dart';
 import 'core/di/app_dependencies.dart';
+import 'core/services/notification_refresh_notifier.dart';
 import 'core/services/notification_service.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
 import 'features/booking/data/datasources/payment_remote_data_source.dart';
@@ -17,6 +18,7 @@ import 'features/booking/presentation/providers/wash_bookings_provider.dart';
 import 'features/main/data/wash_station_repository.dart';
 import 'features/main/presentation/providers/saved_stations_provider.dart';
 import 'features/profile/domain/repositories/user_repository.dart';
+import 'features/notifications/presentation/providers/notifications_provider.dart';
 import 'features/profile/presentation/providers/user_profile_provider.dart';
 import 'firebase_options.dart';
 
@@ -34,10 +36,12 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final dependencies = await AppDependencies.initialize();
+  final notificationRefreshNotifier = NotificationRefreshNotifier();
 
   if (AppConfig.enableFirebaseNotifications) {
     final notificationService = NotificationService(
       notificationRemote: dependencies.notificationRemoteDataSource,
+      refreshNotifier: notificationRefreshNotifier,
     );
     await notificationService.initialize();
     await notificationService.syncTokenWithBackend();
@@ -72,9 +76,17 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (context) =>
+              NotificationsProvider(dependencies.notificationListRemoteDataSource)
+                ..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
               UserProfileProvider(context.read<UserRepository>()),
         ),
-        ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
+        ChangeNotifierProvider(
+          create: (context) => ConnectivityProvider(),
+        ),
+        ChangeNotifierProvider.value(value: notificationRefreshNotifier),
       ],
       child: const VwaApp(),
     ),

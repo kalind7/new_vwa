@@ -144,8 +144,9 @@ Verification passed:
 
 ## Current State
 
-- **Branch:** `Api-integration` (from `phase-5-static-flow`).
-- **Phase:** Dev Handoff UI alignment (API integration paused). Auth + home station APIs remain wired.
+- **Branch:** `editprofile-notification` (from `Api-integration`).
+- **Phase:** API integration active — customer golden path wired locally; production deploy to `bikewash.kauwatech.com` pending user VPS rollout.
+- **Backend:** Laravel API at `/home/kalind7/workspace/bike-wash` (Docker local stack).
 - **Current app entry routing:**
   - `SplashScreen` → instant token/onboarding check (no artificial delay)
   - Valid token → `mainShell` (dashboard)
@@ -153,7 +154,8 @@ Verification passed:
   - No token + seen onboarding → `LoginScreen`
 - **Post-auth routing:**
   - Login success → `mainShell`
-  - Register success → `addVehicle` (OTP flow skipped for now)
+  - Register success → `verifyEmail` (OTP) → `addVehicle` → `mainShell`
+  - Forgot password → email OTP → verify OTP → reset password → login
 - **Remember Me:** When checked, email and password saved in `LocalStorageService`; prefilled on return; **not** cleared on logout.
 - **Logout:** `AuthRepository.logout()` clears access token only; onboarding flag and remember-me persist; app restart → login (not onboarding).
 - Static auth route flow remains wired (login, sign up, forgot/reset, verify screens, add vehicle).
@@ -161,14 +163,17 @@ Verification passed:
 - Milestone 5 static booking/payment/review flows complete; Dev Handoff Droplet home + Search map UI aligned.
 - **API batch 1 (auth):** Login + register with fpdart `Either`, `AppToast`, token persistence via `LocalStorageService`.
 - **API batch 2 (home stations):** `ApiWashStationRepository` with three tabs — All | Nearby | Less distance — and per-tab empty states.
-- **Tests:** 33 passing (local storage, splash resolver, auth navigation, service station mapper, auth token persistence, and related unit/widget coverage).
+- **Tests:** ~59 passing (local storage, splash resolver, auth navigation, service station mapper, profile, token persistence, and related coverage).
 - User runs live tests on device `OJUSLVIVT4BE75JZ`.
 
-## API Integration (In Progress)
+## API Integration (Mostly Complete Locally)
 
-### Auth (complete for batch 1)
+### Auth (batches 1 + OTP)
 
 - Live login and register when `USE_MOCK_DATA=false`.
+- Email + password login for now; SMS env placeholders added for future phone OTP login.
+- Register → `POST auth/send-otp` → verify email OTP → add vehicle (Mailhog locally at `http://localhost:8025`).
+- Forgot password → send OTP → verify OTP → reset password with resend support.
 - Token saved/read through `LocalStorageService`.
 - Subagent: `.cursor/agents/vwa-auth-flow-coordinator.md`.
 
@@ -181,36 +186,76 @@ Verification passed:
 - Response `data.suggested_stations[]` parsed by `ServiceStationMapper`.
 - `HomeProvider.loadStations()` uses try/finally so loading always clears.
 
-### Profile & vehicles (batch 2 — Api-integration)
+### Profile & vehicles
 
 - **GET `auth/me`** — `UserProfileProvider` on main shell; home header + profile tab show live name/avatar.
-- **POST `vehicles`** — one `vehicle_number` + `vehicle_type=bike` per plate (sequential calls for multiple plates). Form-urlencoded, not JSON body.
+- **PATCH `auth/profile`** — edit name, phone (10 digits), profile picture (multipart). Email is read-only in UI and not sent on save. Avatar returned in `GET auth/me`.
+- **Edit Profile screen** — prefilled from provider on open; email field disabled; phone validated to exactly 10 digits.
+- **POST `vehicles`** — one `vehicle_number` + `vehicle_type=bike` per plate (JSON body).
 - Nepali plate validation (`Ba Pa 2446` style) before API; max 20 chars per API rule.
-- Profile photo upload **skipped** (no Postman upload endpoint).
 - Home avatar tap → `MainShellProvider.setTab(2)` (Profile).
 
-### API active (batches 3–11 in progress)
+### API batches 3–11 (done locally)
 
 - **3:** Station `id` + `GET service-stations/{id}`.
 - **4:** `GET vehicles` for picker + My Vehicle.
 - **5–6:** Bookings create/list/detail/cancel → My wash + wash detail.
-- **7:** Promo validate + payment initiate.
+- **7:** Promo validate + payment initiate (COD live; Khalti/eSewa WebView not done).
 - **8:** Ratings submit + list.
-- **9:** Profile edit (`PUT auth/me`).
-- **11:** FCM token + push handlers (Laravel Firebase backend).
+- **9:** Profile edit via `PATCH auth/profile`.
+- **10:** `POST auth/logout` (optional live call).
+- **11:** FCM token register + push handlers; in-app notification list refreshes on push.
 
-### API deferred
+### Push notification triggers (backend)
 
-- OTP send/verify, live forgot-password (SMTP not ready), profile photo upload.
+Register, first vehicle added, promo applied, slot booked, admin status change, checkout, review submitted.
+
+### Still partial / not wired
+
+- Online wallet checkout (Khalti/eSewa WebView/deep-link after `payments/initiate`).
+- Favorites API (app uses local saved-station IDs only).
+- Rewards UI (API exists, no screens).
+- Admin/staff mobile module.
+- Client-side booking slots (no backend slot API).
+- Production SMTP on VPS (local uses Mailhog).
+
+### Firebase manual step (required for real push)
+
+1. Download service account JSON from Firebase Console → project **`vehicle-washing-application`**.
+2. Place at `bike-wash/storage/app/firebase/service-account.json`.
+3. Set `FIREBASE_ENABLED=true` in backend `.env`.
+4. Flutter already configured: `lib/firebase_options.dart`, `google-services.json`, `GoogleService-Info.plist`, `ENABLE_FIREBASE_NOTIFICATIONS=true`.
 
 ## Dev Handoff UI (Milestones A–E) — complete
 
 - Droplet home, search map, handoff sheets, wash history/detail/checkout flow, profile handoff UI.
 
+## Local Test URLs
+
+| Service | URL |
+|---------|-----|
+| API | `http://localhost:8000/api/v1/` |
+| Admin | `http://localhost:8000/admin` (`super@admin.com` / `secret`) |
+| Mailhog (OTP) | `http://localhost:8025` |
+| Test user | `user@user.com` / `secret` |
+
+Physical device: `--dart-define=API_BASE_URL=http://<LAN_IP>:8000/api/v1/`
+
+## Production URLs (configured, deploy pending)
+
+| Service | URL |
+|---------|-----|
+| API | `https://bikewash.kauwatech.com/api/v1/` |
+| Admin | `https://bikewash.kauwatech.com/admin` |
+
+Flutter production env: `assets/env/.env.production`
+
 ## Next Required Work
 
-- Device smoke with `USE_MOCK_DATA=false`: home → station detail → book → my wash → checkout → payment; profile edit; test push after FCM register.
-- Confirm Laravel FCM token endpoint path with backend if register fails.
+- Deploy backend to VPS per `bike-wash/docs/deploy-backend.md`.
+- Add Firebase service account JSON on server + real SMTP for production OTP email.
+- Device smoke: register OTP → add vehicle → profile edit + photo → book COD → admin status change → push + in-app notifications.
+- Wire Khalti/eSewa WebView and favorites API if needed before release.
 - Do not build APK/IPA unless requested.
 
 Latest verification:

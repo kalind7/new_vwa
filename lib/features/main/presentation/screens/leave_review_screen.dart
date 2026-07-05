@@ -37,10 +37,14 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
   }
 
   void _goHome() {
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.mainShell,
-      (route) => false,
-    );
+    // Navigator.of(context).pushNamedAndRemoveUntil(
+    //   AppRoutes.mainShell,
+    //   (route) => false,
+    //   arguments: 1,
+    // );
+     Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.mainShell, (route) => false);
   }
 
   bool _validate() {

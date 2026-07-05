@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../config/app_config.dart';
 import '../../../../config/app_breakpoints.dart';
+import '../../../../core/debug/session_debug_log.dart';
 import '../../../../config/app_colors.dart';
 import '../../../../config/app_radius.dart';
 import '../../../../config/app_spacing.dart';
@@ -15,6 +16,8 @@ import '../../../../shared/widgets/app_svg_icon.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../booking/data/datasources/payment_remote_data_source.dart';
+import '../../../booking/domain/repositories/booking_repository.dart';
+import '../../../booking/presentation/providers/wash_bookings_provider.dart';
 import '../../data/booking_flow_mock_data.dart';
 
 class BookingSummaryScreen extends StatefulWidget {
@@ -30,6 +33,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
   final _formKey = GlobalKey<FormState>();
   var _promoExpanded = false;
   var _isApplyingPromo = false;
+  var _isBooking = false;
   var _promoApplied = false;
   final _promoController = TextEditingController();
   late BookingDraft _draft;
@@ -109,9 +113,64 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
     });
   }
 
-  void _proceedToPayment() {
+  Future<void> _proceedToPayment() async {
     FocusScope.of(context).unfocus();
-    Navigator.of(context).pushNamed(AppRoutes.paymentMethod, arguments: _draft);
+    final result = await Navigator.of(context).pushNamed(
+      AppRoutes.paymentMethod,
+      arguments: _draft,
+    );
+    if (result == true && mounted) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  Future<void> _bookService() async {
+    FocusScope.of(context).unfocus();
+
+    if (AppConfig.useMockData) {
+      if (!mounted) {
+        return;
+      }
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.mainShell,
+        (route) => false,
+        arguments: 1,
+      );
+      return;
+    }
+
+    setState(() => _isBooking = true);
+    final cod = paymentMethods.firstWhere((method) => method.id == 'cod');
+    final draft = _draft.copyWith(paymentMethod: cod);
+
+    final result = await context.read<BookingRepository>().createBooking(draft);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _isBooking = false);
+
+    await result.fold(
+      (failure) async {
+        AppToast.showError(context, failure.message);
+      },
+      (_) async {
+        context.read<WashBookingsProvider>().loadBookings();
+        AppToast.showSuccess(context, 'Booking created successfully.');
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.mainShell,
+          (route) => false,
+          arguments: 1,
+        );
+      },
+    );
+  }
+
+  void _onPrimaryAction() {
+    if (_draft.isExistingBookingCheckout) {
+      _proceedToPayment();
+    } else {
+      _bookService();
+    }
   }
 
   @override
@@ -120,11 +179,29 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
     final subtotal = _draft.service.price.replaceFirst('Nrs ', 'Rs ');
     final discount = _draft.promoDiscountAmount;
     final duration = checkoutDurationLabel(_draft.service.duration);
-    final vehicleNumber = _draft.vehicle?.plate ?? '—';
+    final vehicleNumber = _draft.vehicle?.plate ?? 'null';
+    final showPromoSection = !_draft.isExistingBookingCheckout;
+    final showPromoDiscount = showPromoSection &&
+        discount != null &&
+        discount > 0;
+    final appBarTitle =
+        _draft.isExistingBookingCheckout ? 'Checkout' : 'Booking Summary';
+    final summaryCardTitle =
+        _draft.isExistingBookingCheckout ? 'Wash summary' : 'Booking Summary';
+    sessionDebugLog(
+      location: 'booking_summary_screen.dart:build',
+      message: 'summary screen titles',
+      hypothesisId: 'C',
+      data: {
+        'isExistingBookingCheckout': _draft.isExistingBookingCheckout,
+        'appBarTitle': appBarTitle,
+        'summaryCardTitle': summaryCardTitle,
+      },
+    );
 
     return Scaffold(
       backgroundColor: AppColors.gray50,
-      appBar: buildAppScreenHeader(context, title: 'Checkout'),
+      appBar: buildAppScreenHeader(context, title: appBarTitle),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -138,16 +215,18 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
                     _WashSummaryCard(
+                      title: summaryCardTitle,
                       stationName: _draft.station.name,
                       vehicleNumber: vehicleNumber,
                       duration: duration,
                       subtotal: subtotal,
-                      discountAmount: discount,
-                      promoCode: _draft.promoCode,
+                      discountAmount: showPromoDiscount ? discount : null,
+                      promoCode: showPromoDiscount ? _draft.promoCode : null,
                       total: total,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _PromoCodeCard(
+                    if (showPromoSection) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      _PromoCodeCard(
                       expanded: _promoExpanded,
                       applied: _promoApplied,
                       appliedCode: _draft.promoCode,
@@ -155,10 +234,11 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                       onToggle: _togglePromo,
                       onApply: _applyPromo,
                     ),
+                    ],
                   ],
                 ),
               ),
-              if (_isApplyingPromo) const AppLoadingOverlay(),
+              if (_isApplyingPromo || _isBooking) const AppLoadingOverlay(),
             ],
           ),
         ),
@@ -181,8 +261,10 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                 const Divider(height: 1, color: AppColors.gray200),
                 const SizedBox(height: AppSpacing.lg),
                 AppButton(
-                  label: 'Proceed to payment',
-                  onPressed: _proceedToPayment,
+                  label: _draft.isExistingBookingCheckout
+                      ? 'Proceed to payment'
+                      : 'Book service',
+                  onPressed: _onPrimaryAction,
                 ),
               ],
             ),
@@ -195,6 +277,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
 
 class _WashSummaryCard extends StatelessWidget {
   const _WashSummaryCard({
+    required this.title,
     required this.stationName,
     required this.vehicleNumber,
     required this.duration,
@@ -204,6 +287,7 @@ class _WashSummaryCard extends StatelessWidget {
     this.promoCode,
   });
 
+  final String title;
   final String stationName;
   final String vehicleNumber;
   final String duration;
@@ -233,7 +317,7 @@ class _WashSummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Wash summary',
+              title,
               style: AppTextStyles.textXlSemiBold.copyWith(
                 color: AppColors.gray900,
               ),
