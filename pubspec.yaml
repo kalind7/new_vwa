@@ -91,7 +91,6 @@ flutter:
 
   assets:
     - assets/env/.env
-    - assets/env/.env.physical_device
     - assets/images/onboarding/
     - assets/images/main/
 
