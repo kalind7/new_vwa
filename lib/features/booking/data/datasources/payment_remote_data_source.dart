@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 
+import '../../../../core/debug/session_debug_log.dart';
 import '../models/promo_validation_result.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/failure_mapper.dart';
@@ -73,6 +74,22 @@ class PaymentRemoteDataSource {
       if (data == null) {
         return left(const UnknownFailure('Invalid payment response.'));
       }
+
+      final bookingPayload = data['data'];
+      sessionDebugLog(
+        location: 'payment_remote_data_source.dart:initiatePayment',
+        message: 'payment API response status fields',
+        hypothesisId: 'A',
+        data: {
+          'bookingId': bookingId,
+          'paymentMethod': paymentMethod,
+          if (bookingPayload is Map<String, dynamic>) ...{
+            'status': '${bookingPayload['status'] ?? ''}',
+            'payment_status': '${bookingPayload['payment_status'] ?? ''}',
+            'payment_method': '${bookingPayload['payment_method'] ?? ''}',
+          },
+        },
+      );
 
       return right(data);
     } on DioException catch (error) {

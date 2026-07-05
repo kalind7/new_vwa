@@ -14,6 +14,7 @@ class AppNotification {
     required this.type,
     required this.isRead,
     required this.createdAt,
+    this.data = const {},
   });
 
   final String id;
@@ -22,6 +23,17 @@ class AppNotification {
   final String type;
   final bool isRead;
   final String createdAt;
+  final Map<String, dynamic> data;
+}
+
+class NotificationsListResponse {
+  const NotificationsListResponse({
+    required this.notifications,
+    required this.unreadCount,
+  });
+
+  final List<AppNotification> notifications;
+  final int unreadCount;
 }
 
 class NotificationListRemoteDataSource {
@@ -29,7 +41,7 @@ class NotificationListRemoteDataSource {
 
   final ApiClient _apiClient;
 
-  Future<Either<Failure, List<AppNotification>>> fetchNotifications() async {
+  Future<Either<Failure, NotificationsListResponse>> fetchNotifications() async {
     try {
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
         ApiPaths.notifications,
@@ -38,8 +50,14 @@ class NotificationListRemoteDataSource {
 
       final data = response.data?['data'];
       if (data is! Map<String, dynamic>) {
-        return right([]);
+        return right(
+          const NotificationsListResponse(notifications: [], unreadCount: 0),
+        );
       }
+
+      final unreadCount = data['unread_count'] is int
+          ? data['unread_count'] as int
+          : int.tryParse('${data['unread_count']}') ?? 0;
 
       final items = data['notifications'];
       final List<dynamic> rawItems;
@@ -48,27 +66,40 @@ class NotificationListRemoteDataSource {
       } else if (items is Map<String, dynamic> && items['data'] is List) {
         rawItems = items['data'] as List;
       } else {
-        return right([]);
+        return right(
+          NotificationsListResponse(notifications: const [], unreadCount: unreadCount),
+        );
       }
 
       return right(
-        rawItems
-            .whereType<Map<String, dynamic>>()
-            .map(
-              (item) => AppNotification(
-                id: '${item['id']}',
-                title: item['title']?.toString() ?? '',
-                message: item['message']?.toString() ?? '',
-                type: item['type']?.toString() ?? '',
-                isRead: item['is_read'] == true,
-                createdAt: item['created_at']?.toString() ?? '',
-              ),
-            )
-            .toList(),
+        NotificationsListResponse(
+          unreadCount: unreadCount,
+          notifications: rawItems
+              .whereType<Map<String, dynamic>>()
+              .map(_parseNotification)
+              .toList(),
+        ),
       );
     } on DioException catch (error) {
       return left(mapDioException(error));
     }
+  }
+
+  static AppNotification _parseNotification(Map<String, dynamic> item) {
+    final rawData = item['data'];
+    final dataMap = rawData is Map<String, dynamic>
+        ? Map<String, dynamic>.from(rawData)
+        : <String, dynamic>{};
+
+    return AppNotification(
+      id: '${item['id']}',
+      title: item['title']?.toString() ?? '',
+      message: item['message']?.toString() ?? '',
+      type: item['type']?.toString() ?? '',
+      isRead: item['is_read'] == true,
+      createdAt: item['created_at']?.toString() ?? '',
+      data: dataMap,
+    );
   }
 
   Future<Either<Failure, void>> markAsRead(String id) async {

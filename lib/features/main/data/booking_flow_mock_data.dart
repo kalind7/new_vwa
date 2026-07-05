@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'main_shell_mock_data.dart';
 
 class WashServiceMock {
@@ -174,34 +176,51 @@ BookingDraft bookingDraftForStation({
 }
 
 BookingDraft bookingDraftFromWashBooking(WashBookingMock booking) {
-  final station = booking.stationId != null && booking.stationId!.isNotEmpty
-      ? nearbyStations.firstWhere(
-          (item) => item.id == booking.stationId,
-          orElse: () => nearbyStations.firstWhere(
-            (item) => item.name == booking.station,
-            orElse: () => nearbyStations.first,
-          ),
-        )
-      : nearbyStations.firstWhere(
-          (item) => item.name == booking.station,
-          orElse: () => nearbyStations.first,
-        );
-  final service = washServices.firstWhere(
-    (item) => item.title == booking.service,
-    orElse: () => washServices.first,
+  final station = WashStationMock(
+    id: booking.stationId?.isNotEmpty == true ? booking.stationId! : 'null',
+    name: booking.station.isNotEmpty ? booking.station : 'null',
+    location: booking.location.isNotEmpty ? booking.location : 'null',
+    rating: 'null',
+    distance: 'null',
+    price: booking.price.isNotEmpty ? booking.price : 'null',
+    slots: 'null',
+    slotsColor: const Color(0xFFFFF7ED),
+    latitude: 0,
+    longitude: 0,
   );
-  final vehicle = booking.vehicleId != null && booking.vehicleId!.isNotEmpty
-      ? VehicleMock(id: booking.vehicleId!, plate: booking.vehicle)
-      : VehicleMock(id: 'wash-${booking.vehicle}', plate: booking.vehicle);
+
+  final service = WashServiceMock(
+    id: booking.productId?.isNotEmpty == true ? booking.productId! : 'null',
+    title: booking.service.isNotEmpty ? booking.service : 'null',
+    subtitle: booking.station.isNotEmpty
+        ? 'At ${booking.station}'
+        : 'null',
+    duration: 'null',
+    price: booking.price.isNotEmpty ? booking.price : 'null',
+  );
+
+  final slot = WashSlotMock(
+    id: booking.id?.isNotEmpty == true ? 'existing-${booking.id}' : 'null',
+    dateLabel: booking.date.isNotEmpty ? booking.date : 'null',
+    dayLabel: booking.date.isNotEmpty ? booking.date : 'null',
+    timeLabel: booking.time.isNotEmpty ? booking.time : 'null',
+  );
+
+  final vehicle = VehicleMock(
+    id: booking.vehicleId?.isNotEmpty == true ? booking.vehicleId! : 'null',
+    plate: booking.vehicle.isNotEmpty ? booking.vehicle : 'null',
+  );
 
   return BookingDraft(
     station: station,
     service: service,
-    slot: washSlots.first,
+    slot: slot,
     vehicle: vehicle,
-    checkoutTotal: booking.price,
+    checkoutTotal: booking.price.isNotEmpty ? booking.price : 'null',
     bookingId: booking.id,
     isExistingBookingCheckout: true,
+    promoCode: booking.promoCode,
+    promoDiscountAmount: booking.promoDiscountAmount,
   );
 }
 

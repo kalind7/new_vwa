@@ -5,6 +5,7 @@ import '../../../../core/error/failure.dart';
 import '../../../../core/error/failure_mapper.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_paths.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../main/data/booking_flow_mock_data.dart';
 import '../../../main/data/main_shell_mock_data.dart';
 import '../../domain/booking_flow_helpers.dart';
@@ -128,15 +129,16 @@ class BookingRemoteDataSource {
   }
 
   String _bookingDate(BookingDraft draft) {
-    final label = draft.slot.dateLabel.toLowerCase();
-    if (label == 'today') {
-      final now = DateTime.now();
-      return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final dayLabel = draft.slot.dayLabel.trim();
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(dayLabel)) {
+      return dayLabel;
     }
-    if (label == 'tomorrow') {
-      final tomorrow = DateTime.now().add(const Duration(days: 1));
-      return '${tomorrow.year}-${tomorrow.month.toString().padLeft(2, '0')}-${tomorrow.day.toString().padLeft(2, '0')}';
+
+    final dateLabel = draft.slot.dateLabel.toLowerCase();
+    if (dateLabel == 'today' || dateLabel == 'tomorrow') {
+      return AppDateFormatter.formatYyyyMmDd(dateLabel);
     }
-    return draft.slot.dayLabel;
+
+    return AppDateFormatter.formatYyyyMmDd(dayLabel);
   }
 }

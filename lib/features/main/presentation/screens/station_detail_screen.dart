@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_svg_icon.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/shimmers/station_detail_shimmer.dart';
 import '../providers/saved_stations_provider.dart';
+import '../../../booking/data/datasources/rating_remote_data_source.dart';
 import '../../../booking/presentation/providers/wash_bookings_provider.dart';
 import '../../data/booking_flow_mock_data.dart';
 import '../../data/main_shell_mock_data.dart';
@@ -34,13 +35,36 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   var _isLoadingDetail = false;
   var _isSaved = false;
   var _isTogglingSave = false;
+  var _isLoadingReviews = false;
+  List<Map<String, dynamic>> _stationReviews = const [];
 
   @override
   void initState() {
     super.initState();
     _station = widget.station;
     _loadStationDetail();
+    _loadStationReviews();
     _refreshSavedState();
+  }
+
+  Future<void> _loadStationReviews() async {
+    if (_station.id.isEmpty) {
+      return;
+    }
+
+    setState(() => _isLoadingReviews = true);
+    final result = await context
+        .read<RatingRemoteDataSource>()
+        .fetchStationRatings(_station.id);
+    if (!mounted) {
+      return;
+    }
+
+    result.fold(
+      (_) => _stationReviews = const [],
+      (reviews) => _stationReviews = reviews.take(5).toList(),
+    );
+    setState(() => _isLoadingReviews = false);
   }
 
   Future<void> _refreshSavedState() async {
@@ -96,6 +120,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
       },
     );
     setState(() => _isLoadingDetail = false);
+    await _loadStationReviews();
     await _refreshSavedState();
   }
 
@@ -204,6 +229,14 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                                     title: 'Operating hour',
                                     items: _operatingHourItems,
                                     icon: AppSvgIconName.clock,
+                                  ),
+                                ],
+                                if (_stationReviews.isNotEmpty ||
+                                    _isLoadingReviews) ...[
+                                  const SizedBox(height: AppSpacing.lg),
+                                  _StationReviewsSection(
+                                    reviews: _stationReviews,
+                                    isLoading: _isLoadingReviews,
                                   ),
                                 ],
                               ]),
@@ -542,6 +575,121 @@ class _ServiceRow extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _StationReviewsSection extends StatelessWidget {
+  const _StationReviewsSection({
+    required this.reviews,
+    required this.isLoading,
+  });
+
+  final List<Map<String, dynamic>> reviews;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.gray50,
+        border: Border.all(color: AppColors.gray200),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140D121C),
+            blurRadius: 8,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Recent reviews',
+              style: AppTextStyles.textXlSemiBold.copyWith(
+                color: AppColors.gray900,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (isLoading)
+              const Center(child: CircularProgressIndicator(strokeWidth: 2))
+            else
+              for (final review in reviews) ...[
+                _StationReviewItem(review: review),
+                if (review != reviews.last)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: Divider(height: 1, color: AppColors.gray200),
+                  ),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StationReviewItem extends StatelessWidget {
+  const _StationReviewItem({required this.review});
+
+  final Map<String, dynamic> review;
+
+  @override
+  Widget build(BuildContext context) {
+    final userName =
+        '${review['user_name'] ?? review['user']?['name'] ?? 'Customer'}';
+    final ratingValue = review['rating'];
+    final rating = ratingValue is num
+        ? ratingValue.toDouble()
+        : double.tryParse('$ratingValue') ?? 0;
+    final comment =
+        '${review['review'] ?? review['comment'] ?? review['feedback'] ?? ''}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                userName,
+                style: AppTextStyles.textMdSemiBold.copyWith(
+                  color: AppColors.gray900,
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                const AppSvgIcon(
+                  AppSvgIconName.star,
+                  size: 14,
+                  color: Color(0xFFFEC84B),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  rating.toStringAsFixed(1),
+                  style: AppTextStyles.textSmMedium.copyWith(
+                    color: AppColors.gray700,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        if (comment.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            comment,
+            style: AppTextStyles.textSmRegular.copyWith(
+              color: AppColors.gray600,
+            ),
+          ),
+        ],
       ],
     );
   }

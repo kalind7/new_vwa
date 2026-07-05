@@ -26,27 +26,43 @@ class ServiceSelectionScreen extends StatelessWidget {
       child: Consumer<BookingFlowProvider>(
         builder: (context, provider, _) {
           final services = servicesFromStation(args.station);
+          final hasServices = services.isNotEmpty;
           return BookingFlowScaffold(
             title: 'Select Service',
-            bottomBar: AppButton(
-              label: 'Continue',
-              onPressed: () => Navigator.of(
-                context,
-              ).pushNamed(AppRoutes.bookingSummary, arguments: provider.draft),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final service in services) ...[
-                  _ServiceOption(
-                    service: service,
-                    isSelected: provider.selectedService.id == service.id,
-                    onTap: () => provider.selectService(service),
+            bottomBar: hasServices
+                ? AppButton(
+                    label: 'Continue',
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pushNamed(AppRoutes.bookingSummary, arguments: provider.draft),
+                  )
+                : null,
+            child: hasServices
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final service in services) ...[
+                        _ServiceOption(
+                          service: service,
+                          isSelected: provider.selectedService.id == service.id,
+                          onTap: () => provider.selectService(service),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                    ],
+                  )
+                : Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xxl),
+                      child: Text(
+                        'Service is opening soon, sorry for the inconveniences.',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.textMdRegular.copyWith(
+                          color: AppColors.gray500,
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-              ],
-            ),
           );
         },
       ),

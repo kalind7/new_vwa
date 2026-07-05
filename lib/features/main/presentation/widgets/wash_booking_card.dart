@@ -20,9 +20,12 @@ class WashBookingCard extends StatelessWidget {
 
   Color get _statusColor {
     return switch (booking.status) {
-      'Washing' => AppColors.blue600,
+      'In Wash' => AppColors.blue600,
+      'In Queue' => AppColors.blue600,
       'Completed' => AppColors.green600,
       'Cancelled' => AppColors.gray500,
+      'Confirmed' => AppColors.brand500,
+      'Pending' => AppColors.brand500,
       _ => AppColors.brand500,
     };
   }

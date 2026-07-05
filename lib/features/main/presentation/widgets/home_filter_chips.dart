@@ -35,26 +35,23 @@ class HomeFilterChips extends StatelessWidget {
         0,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (var index = 0; index < _chips.length; index++) ...[
-                    if (index > 0) const SizedBox(width: AppSpacing.sm),
-                    _HandoffFilterChip(
-                      label: _chips[index].$2,
-                      isSelected: selectedTab == _chips[index].$1,
-                      onTap: () => onTabChanged(_chips[index].$1),
-                    ),
-                  ],
-                ],
-              ),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final chip in _chips)
+                  _HandoffFilterChip(
+                    label: chip.$2,
+                    isSelected: selectedTab == chip.$1,
+                    onTap: () => onTabChanged(chip.$1),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: AppSpacing.sm),
           Material(
             color: Colors.transparent,
             child: InkWell(
@@ -109,9 +106,11 @@ class _HandoffFilterChip extends StatelessWidget {
           ),
           child: Text(
             label,
+            softWrap: true,
             style: AppTextStyles.textXsMedium.copyWith(
               color: isSelected ? AppColors.white : AppColors.gray900,
               letterSpacing: 0.24,
+              height: 1.25,
             ),
           ),
         ),

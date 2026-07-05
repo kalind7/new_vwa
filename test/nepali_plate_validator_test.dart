@@ -4,11 +4,11 @@ import 'package:vwa/features/auth/presentation/utils/auth_form_validators.dart';
 void main() {
   group('Nepali plate validation', () {
     test('accepts spaced plate', () {
-      expect(AuthFormValidators.isValidNepaliPlate('Ba Pa 2446'), isTrue);
+      expect(AuthFormValidators.isValidNepaliPlate('Ba 12 Pa 3456'), isTrue);
     });
 
     test('accepts hyphenated plate', () {
-      expect(AuthFormValidators.isValidNepaliPlate('Ba-pa-1097'), isTrue);
+      expect(AuthFormValidators.isValidNepaliPlate('Ba-12-Pa-3456'), isTrue);
     });
 
     test('rejects numbers only', () {

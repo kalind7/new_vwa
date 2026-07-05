@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 import '../../../config/app_colors.dart';
 import '../../../config/app_spacing.dart';
 import '../../../config/app_text_styles.dart';
-import '../../../core/di/app_dependencies.dart';
+import '../../../core/navigation/notification_navigation.dart';
+import '../../../core/services/notification_refresh_notifier.dart';
 import '../../../shared/widgets/app_loading_overlay.dart';
 import '../../../shared/widgets/app_screen_header.dart';
-import '../../../shared/widgets/app_toast.dart';
-import '../../../core/services/notification_refresh_notifier.dart';
+import 'providers/notifications_provider.dart';
 import '../data/notification_list_remote_data_source.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -19,66 +19,59 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  var _isLoading = true;
-  List<AppNotification> _items = const [];
   NotificationRefreshNotifier? _refreshNotifier;
 
   @override
   void initState() {
     super.initState();
-    _load();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
       }
+      context.read<NotificationsProvider>().load();
       _refreshNotifier = context.read<NotificationRefreshNotifier>();
-      _refreshNotifier!.addListener(_load);
+      _refreshNotifier!.addListener(_onRefresh);
     });
   }
 
   @override
   void dispose() {
-    _refreshNotifier?.removeListener(_load);
+    _refreshNotifier?.removeListener(_onRefresh);
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _isLoading = true);
-    final dataSource = context
-        .read<AppDependencies>()
-        .notificationListRemoteDataSource;
-    final result = await dataSource.fetchNotifications();
+  void _onRefresh() {
+    if (mounted) {
+      context.read<NotificationsProvider>().load();
+    }
+  }
+
+  Future<void> _onNotificationTap(
+    NotificationsProvider provider,
+    AppNotification item,
+  ) async {
+    if (!item.isRead) {
+      await provider.markAsRead(item.id);
+    }
     if (!mounted) {
       return;
     }
-    result.fold(
-      (failure) => AppToast.showError(context, failure.message),
-      (items) => setState(() => _items = items),
-    );
-    setState(() => _isLoading = false);
-  }
-
-  Future<void> _markRead(AppNotification item) async {
-    if (item.isRead) {
-      return;
-    }
-    final dataSource = context
-        .read<AppDependencies>()
-        .notificationListRemoteDataSource;
-    await dataSource.markAsRead(item.id);
-    await _load();
+    NotificationNavigation.navigate(type: item.type, data: item.data);
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<NotificationsProvider>();
+    final items = provider.items;
+
     return Scaffold(
       backgroundColor: AppColors.gray50,
       appBar: buildAppScreenHeader(context, title: 'Notifications'),
       body: Stack(
         children: [
           RefreshIndicator(
-            onRefresh: _load,
-            child: _items.isEmpty && !_isLoading
+            onRefresh: provider.load,
+            child: items.isEmpty && !provider.isLoading
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
@@ -95,14 +88,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ],
                   )
                 : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(AppSpacing.lg),
-                    itemCount: _items.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: AppSpacing.md),
+                    itemCount: items.length + 1,
+                    separatorBuilder: (_, index) {
+                      if (index == 0) {
+                        return const SizedBox(height: AppSpacing.sm);
+                      }
+                      return const SizedBox(height: AppSpacing.md);
+                    },
                     itemBuilder: (context, index) {
-                      final item = _items[index];
+                      if (index == 0) {
+                        return Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: provider.isLoading
+                                ? null
+                                : provider.markAllAsRead,
+                            child: const Text('Mark all as read'),
+                          ),
+                        );
+                      }
+                      final item = items[index - 1];
                       return InkWell(
-                        onTap: () => _markRead(item),
+                        onTap: () => _onNotificationTap(provider, item),
                         borderRadius: BorderRadius.circular(12),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
@@ -138,7 +147,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     },
                   ),
           ),
-          if (_isLoading) const AppLoadingOverlay(),
+          if (provider.isLoading) const AppLoadingOverlay(),
         ],
       ),
     );

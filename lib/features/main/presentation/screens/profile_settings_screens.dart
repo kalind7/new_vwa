@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/debug/agent_debug_log.dart';
 import '../../../auth/presentation/utils/auth_form_validators.dart';
 
 import '../../../../app/app_routes.dart';
@@ -55,14 +54,6 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
       if (!mounted) {
         return;
       }
-      agentDebugLog(
-        location: 'profile_settings_screens.dart:initState',
-        message: 'Edit profile opened',
-        hypothesisId: 'H1',
-        data: {
-          'hasProfile': context.read<UserProfileProvider>().profile != null,
-        },
-      );
       context.read<UserProfileProvider>().loadProfile();
     });
   }
@@ -85,16 +76,6 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
     _emailController.text = profile.email ?? '';
     _phoneController.text = profile.phone ?? '';
     _initialized = true;
-    agentDebugLog(
-      location: 'profile_settings_screens.dart:_bindProfile',
-      message: 'Profile fields prefilled',
-      hypothesisId: 'H2',
-      data: {
-        'nameLen': profile.name.length,
-        'hasEmail': (profile.email ?? '').isNotEmpty,
-        'phoneLen': (profile.phone ?? '').length,
-      },
-    );
   }
 
   Future<void> _pickProfilePicture() async {

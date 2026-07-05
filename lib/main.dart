@@ -18,6 +18,7 @@ import 'features/booking/presentation/providers/wash_bookings_provider.dart';
 import 'features/main/data/wash_station_repository.dart';
 import 'features/main/presentation/providers/saved_stations_provider.dart';
 import 'features/profile/domain/repositories/user_repository.dart';
+import 'features/notifications/presentation/providers/notifications_provider.dart';
 import 'features/profile/presentation/providers/user_profile_provider.dart';
 import 'firebase_options.dart';
 
@@ -72,6 +73,11 @@ Future<void> main() async {
           create: (context) => SavedStationsProvider(
             dependencies.savedStationsRepository,
           ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              NotificationsProvider(dependencies.notificationListRemoteDataSource)
+                ..load(),
         ),
         ChangeNotifierProvider(
           create: (context) =>

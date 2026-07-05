@@ -11,10 +11,8 @@ import '../../../../shared/widgets/app_loading_overlay.dart';
 import '../../../../shared/widgets/app_svg_icon.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../booking/data/datasources/payment_remote_data_source.dart';
-import '../../../booking/domain/repositories/booking_repository.dart';
 import '../../../booking/presentation/providers/wash_bookings_provider.dart';
 import '../../data/booking_flow_mock_data.dart';
-import '../../data/main_shell_mock_data.dart';
 import '../providers/booking_flow_provider.dart';
 import '../widgets/booking_flow_scaffold.dart';
 
@@ -35,6 +33,14 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     BookingFlowProvider provider,
     PaymentMethodMock method,
   ) async {
+    if (method.id == 'khalti' || method.id == 'esewa') {
+      AppToast.showNeutral(
+        context,
+        'We will enable this payment option in the future.',
+      );
+      return;
+    }
+
     provider.selectPaymentMethod(method);
     var draft = widget.draft.copyWith(paymentMethod: method, isSuccess: true);
 
@@ -42,39 +48,30 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       if (!context.mounted) {
         return;
       }
+      if (draft.isExistingBookingCheckout) {
+        final bookingId = draft.bookingId;
+        await Navigator.of(context).pushNamed(
+          AppRoutes.leaveReview,
+          arguments: bookingId,
+        );
+        if (context.mounted) {
+          Navigator.of(context).pop(true);
+        }
+        return;
+      }
       Navigator.of(context).pushNamed(AppRoutes.paymentResult, arguments: draft);
       return;
     }
 
-    setState(() => _isProcessing = true);
-
     if (!draft.isExistingBookingCheckout) {
-      final createResult = await context
-          .read<BookingRepository>()
-          .createBooking(draft);
-      if (!mounted) {
-        return;
-      }
-
-      final created = await createResult.fold<WashBookingMock?>(
-        (failure) {
-          AppToast.showError(context, failure.message);
-          return null;
-        },
-        (booking) {
-          context.read<WashBookingsProvider>().loadBookings();
-          return booking;
-        },
+      AppToast.showError(
+        context,
+        'New bookings are confirmed from checkout. Go back and use Book service.',
       );
-
-      if (created == null) {
-        setState(() => _isProcessing = false);
-        return;
-      }
-
-      draft = draft.copyWith(bookingId: created.id);
-      AppToast.showSuccess(context, 'Booking created successfully.');
+      return;
     }
+
+    setState(() => _isProcessing = true);
 
     final bookingId = draft.bookingId;
     if (bookingId == null || bookingId.isEmpty) {
@@ -83,26 +80,33 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       return;
     }
 
-    if (method.id == 'cod') {
-      setState(() => _isProcessing = false);
-      if (!context.mounted) {
-        return;
-      }
-      Navigator.of(context).pushNamed(AppRoutes.paymentResult, arguments: draft);
-      return;
-    }
-
-    final result = await context
-        .read<PaymentRemoteDataSource>()
-        .initiatePayment(bookingId: bookingId, paymentMethod: method.id);
+    final result = await context.read<PaymentRemoteDataSource>().initiatePayment(
+          bookingId: bookingId,
+          paymentMethod: method.id,
+        );
     if (!mounted) {
       return;
     }
     setState(() => _isProcessing = false);
 
-    result.fold((failure) => AppToast.showError(context, failure.message), (_) {
-      Navigator.of(context).pushNamed(AppRoutes.paymentResult, arguments: draft);
-    });
+    await result.fold(
+      (failure) async {
+        AppToast.showError(context, failure.message);
+      },
+      (_) async {
+        context.read<WashBookingsProvider>().loadBookings();
+        if (!context.mounted) {
+          return;
+        }
+        await Navigator.of(context).pushNamed(
+          AppRoutes.leaveReview,
+          arguments: bookingId,
+        );
+        if (context.mounted) {
+          Navigator.of(context).pop(true);
+        }
+      },
+    );
   }
 
   @override
@@ -161,6 +165,19 @@ class _PriceSummaryCard extends StatelessWidget {
 
   final BookingDraft draft;
 
+  String get _promoDiscountLabel {
+    final amount = draft.promoDiscountAmount;
+    if (amount != null && amount > 0) {
+      return '- Rs ${amount.toStringAsFixed(0)}';
+    }
+    return '-';
+  }
+
+  bool get _hasPromoOnDraft {
+    final code = draft.promoCode;
+    return code != null && code.isNotEmpty;
+  }
+
   @override
   Widget build(BuildContext context) {
     final price = checkoutTotalLabel(draft).replaceFirst('Rs ', '');
@@ -183,8 +200,13 @@ class _PriceSummaryCard extends StatelessWidget {
         child: Column(
           children: [
             _BillingRow(label: 'Price', value: price),
-            const SizedBox(height: AppSpacing.md),
-            _BillingRow(label: 'Promotional discount', value: '-'),
+            if (_hasPromoOnDraft) ...[
+              const SizedBox(height: AppSpacing.md),
+              _BillingRow(
+                label: 'Promotional discount',
+                value: _promoDiscountLabel,
+              ),
+            ],
             const Divider(height: AppSpacing.xxl),
             Row(
               children: [
