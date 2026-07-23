@@ -1,0 +1,13 @@
+---
+alwaysApply: true
+---
+
+Whenever implementing or modifying features:
+
+- Update docs/development_log.md with significant changes.
+- Document architectural decisions in docs/architecture.md.
+- Update API documentation when endpoints change.
+- Record known issues and technical debt in docs/known_issues.md.
+- Document assumptions made during implementation.
+- Keep documentation synchronized with the codebase.
+- Avoid outdated documentation.

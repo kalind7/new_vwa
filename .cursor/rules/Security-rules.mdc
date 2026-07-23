@@ -1,0 +1,15 @@
+---
+alwaysApply: true
+---
+
+For every implementation:
+
+- Validate all user inputs.
+- Protect against SQL Injection, XSS, and CSRF where applicable.
+- Never expose secrets or credentials.
+- Use secure authentication practices.
+- Recommend JWT or Firebase Authentication based on project requirements.
+- Apply least-privilege access control.
+- Store sensitive information securely.
+- Explain potential security risks before implementing insecure solutions.
+- Prefer secure defaults over convenience.

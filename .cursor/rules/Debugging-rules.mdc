@@ -1,0 +1,14 @@
+---
+alwaysApply: true
+---
+
+When debugging issues:
+
+- Identify the root cause before making changes.
+- Avoid temporary fixes unless explicitly requested.
+- Explain why the issue occurred.
+- Compare possible solutions.
+- Recommend the safest long-term fix.
+- Modify the minimum amount of code necessary.
+- Verify that the fix does not introduce regressions.
+- Update development_log.md after resolving significant issues.

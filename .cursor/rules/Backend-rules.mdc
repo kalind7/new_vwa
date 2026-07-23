@@ -1,0 +1,17 @@
+---
+alwaysApply: true
+---
+
+When developing backend services:
+
+- Use Laravel for Flutter projects unless instructed otherwise.
+- Design RESTful APIs.
+- Validate every request.
+- Keep controllers lightweight.
+- Place business logic inside Services or Repositories.
+- Handle exceptions gracefully.
+- Never expose sensitive information.
+- Implement proper authentication and authorization.
+- Optimize database queries.
+- Follow clean folder structure.
+- Write scalable APIs suitable for enterprise applications.

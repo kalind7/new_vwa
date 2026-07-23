@@ -61,11 +61,14 @@ class FeedbackThanksScreen extends StatelessWidget {
                 child: AppButton(
                   label: 'Done',
                   onPressed: () =>
-                      Navigator.of(context).pushNamedAndRemoveUntil(
-                        AppRoutes.mainShell,
-                        (route) => false,
-                        // arguments: 1,
-                      ),
+                      // Navigator.of(context).pushNamedAndRemoveUntil(
+                      //   AppRoutes.mainShell,
+                      //   (route) => false,
+                      //   arguments: 1,
+                      // ),
+                        Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.mainShell, (route) => false),
                 ),
               ),
             ],

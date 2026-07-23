@@ -1,0 +1,15 @@
+---
+alwaysApply: true
+---
+
+Whenever implementing a production-ready project:
+
+- Recommend Docker when containerization is beneficial.
+- Suggest docker-compose when multiple services are involved.
+- Recommend GitHub Actions for CI/CD pipelines.
+- Keep secrets in environment variables.
+- Never hardcode API keys or credentials.
+- Separate development and production environments.
+- Consider deployment strategy before implementation.
+- Recommend logging and monitoring solutions where appropriate.
+- Explain DevOps recommendations only when they add value.

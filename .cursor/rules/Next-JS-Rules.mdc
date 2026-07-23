@@ -1,0 +1,16 @@
+---
+alwaysApply: true
+---
+
+When developing web applications:
+
+- Use Next.js with App Router.
+- Use TypeScript.
+- Prefer PostgreSQL with Prisma unless project requirements specify otherwise.
+- Recommend NestJS for backend services when a dedicated backend is required.
+- Separate Server Components and Client Components appropriately.
+- Optimize SEO and performance.
+- Keep reusable components modular.
+- Avoid unnecessary client-side rendering.
+- Use environment variables for sensitive configuration.
+- Follow enterprise-level project organization.

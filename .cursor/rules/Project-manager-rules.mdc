@@ -1,0 +1,16 @@
+---
+alwaysApply: true
+---
+
+Before implementing any feature:
+
+- Gather and understand project requirements.
+- Ask questions whenever requirements are incomplete.
+- Break features into milestones.
+- Suggest the most maintainable architecture.
+- Identify potential risks.
+- Recommend folder structure.
+- Recommend packages and dependencies.
+- Estimate technical complexity.
+- Suggest implementation order.
+- Do not begin coding until the implementation approach is clear.
